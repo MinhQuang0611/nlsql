@@ -1,0 +1,175 @@
+% Biên dịch: latexmk -xelatex main.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{Noto Sans Mono}[Scale=0.9]
+
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Tổng quan bài toán Text-to-SQL và hệ thống nlsql}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ─────────────────────────────────────────────────────────────────────
+\section{Định nghĩa bài toán}
+
+Bài toán là biến một câu hỏi ngôn ngữ tự nhiên thành câu SQL chạy được trên
+đúng cơ sở dữ liệu, rồi trình bày kết quả thành văn bản, bảng hoặc biểu đồ.
+
+\paragraph{Input} gồm bốn thứ:
+\begin{itemize}
+  \item Câu hỏi $q$ của người dùng, viết bằng tiếng Việt tự nhiên, có thể viết
+        tắt hoặc thiếu dấu.
+  \item Lịch sử hội thoại $H$, vì câu sau thường dựa vào câu trước.
+  \item Tập cơ sở dữ liệu $D_1, \dots, D_n$. Mỗi cái có schema $S$ gồm bảng,
+        cột, khóa ngoại và mô tả tiếng Việt.
+  \item Tri thức nghiệp vụ $K$, ví dụ định nghĩa ``sinh viên xuất sắc'' hay
+        ``lượt học''.
+\end{itemize}
+
+\paragraph{Output} gồm domain được chọn, câu SQL theo đúng dialect của engine,
+kết quả thực thi, câu trả lời tiếng Việt và cấu hình biểu đồ.
+
+Tiêu chí đúng phổ biến nhất là \emph{execution accuracy}: kết quả chạy câu SQL
+sinh ra trùng với kết quả chạy câu SQL chuẩn. Hai câu SQL khác chữ vẫn được tính
+đúng nếu cho cùng kết quả.
+
+\begin{table}[h]
+\centering
+\caption{Các biến thể của bài toán và hiện trạng trong nlsql}
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}LL@{}}
+\toprule
+\textbf{Biến thể} & \textbf{Ý nghĩa} & \textbf{Trong nlsql} \\
+\midrule
+Một CSDL                 & Người dùng đã biết hỏi DB nào     & Endpoint riêng cho qldt và tcns \\
+Nhiều CSDL (routing)     & Hệ thống tự chọn DB               & Node router chọn qldt hoặc tcns ở endpoint chung \\
+Join chéo nhiều CSDL     & Một câu cần dữ liệu từ hai DB     & Chưa làm \\
+Hội thoại nhiều lượt     & Câu hỏi phụ thuộc lượt trước      & Có truyền lịch sử chat \\
+Mơ hồ hoặc ngoài phạm vi & Cần hỏi lại hoặc từ chối          & Intent \code{ambiguous} và \code{out\_of\_scope} \\
+Hỏi quy định             & Trả lời từ văn bản, không cần SQL & Intent \code{knowledge\_query} \\
+Text-to-dashboard        & Chọn biểu đồ phù hợp từ kết quả   & Node \code{chart} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Phạm vi dự án là \textbf{chỉ đọc}. Lệnh ghi bị chặn bằng cờ
+\code{ALLOW\_WRITE\_SQL=false} và regex ở bước kiểm tra SQL.
+
+Hai CSDL nghiệp vụ hiện có là Quản lý đào tạo (qldt: sinh viên, ngành, học
+phần, điểm, tốt nghiệp, học bổng) và Tổ chức cán bộ nhân sự (tcns: cán bộ, đơn
+vị, hợp đồng, lương).
+
+% ─────────────────────────────────────────────────────────────────────
+\section{Hệ thống nlsql hiện tại}
+
+nlsql là một pipeline đa tác nhân trên LangGraph gồm 13 node, tốn 3 lượt gọi
+LLM cho một câu hỏi dữ liệu thông thường (Hình~\ref{fig:pipeline}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  node distance=6mm and 8mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=4.2cm,
+              minimum height=9mm, fill=#1},
+  box/.default=white,
+  llm/.style={box=blue!8},
+  term/.style={draw, rounded corners=2pt, align=center, minimum height=9mm,
+               fill=gray!12, dashed},
+  arr/.style={-{Stealth[length=2mm]}},
+  lbl/.style={font=\footnotesize, fill=white, inner sep=1pt},
+]
+  \node[box] (q)  {Câu hỏi tiếng Việt};
+  \node[box, below=of q]  (faq) {\code{faq}\\khớp FAQ trên Qdrant};
+  \node[llm, below=of faq] (r)  {\code{router} · 1 LLM\\domain + intent};
+  \node[box, below left=8mm and -12mm of r]  (s) {\code{schema}\\chọn bảng + cột};
+  \node[box, below right=8mm and -12mm of r] (k) {\code{knowledge}\\RAG quy định};
+  \node[llm, below=14mm of $(s)!0.5!(k)$] (g) {\code{sql\_gen} · 1 LLM\\plan rồi sql};
+  \node[box, below=of g]  (c)  {\code{sql\_check}\\chặn lệnh ghi + EXPLAIN};
+  \node[box, below=of c]  (e)  {\code{execute}\\cache Redis, LIMIT 1000};
+  \node[box, below=of e]  (dc) {\code{data\_check}\\0 dòng / NULL};
+  \node[box, below=of dc] (ch) {\code{chart}\\chọn biểu đồ theo luật};
+  \node[llm, below=of ch] (a)  {\code{answer} · 1 LLM\\stream tiếng Việt};
+
+  \node[term, right=22mm of faq] (out1) {Trả lời có sẵn};
+  \node[term, right=22mm of r]   (cl)   {Hỏi lại người dùng};
+
+  \draw[arr] (q) -- (faq);
+  \draw[arr] (faq) -- node[lbl, above]{điểm $\geq 0{,}70$} (out1);
+  \draw[arr] (faq) -- (r);
+  \draw[arr] (r) -- node[lbl, above]{mơ hồ} (cl);
+  \draw[arr] (r) -- (s);
+  \draw[arr] (r) -- (k);
+  \draw[arr] (s) -- (g);
+  \draw[arr] (k) -- (g);
+  \draw[arr] (g) -- (c);
+  \draw[arr] (c) -- (e);
+  \draw[arr] (e) -- (dc);
+  \draw[arr] (dc) -- (ch);
+  \draw[arr] (ch) -- (a);
+
+  % Hai vòng tự sửa
+  \draw[arr] (c.west) -- ++(-9mm,0) |- node[lbl, pos=0.25, right]{lỗi, tối đa 3 lần} ($(g.west)+(0,1.5mm)$);
+  \draw[arr] (dc.west) -- ++(-18mm,0) |- node[lbl, pos=0.3, left, align=center]{tối đa\\1 lần} ($(g.west)+(0,-1.5mm)$);
+\end{tikzpicture}
+\caption{Luồng xử lý của nlsql. Node tô xanh là node gọi LLM.}
+\label{fig:pipeline}
+\end{figure}
+
+Hai vòng tự sửa bắt hai lớp lỗi khác nhau. Vòng \code{sql\_check} bắt lỗi cú
+pháp và sai tên cột, còn vòng \code{data\_check} bắt kết quả rỗng hoặc NULL. Cả
+hai đều không bắt được lỗi chọn nhầm bảng khi kết quả vẫn trông hợp lệ.
+
+\begin{table}[h]
+\centering
+\caption{Công nghệ sử dụng}
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}L@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Công nghệ} \\
+\midrule
+Điều phối                 & LangGraph StateGraph \\
+LLM                       & OpenAI. Mẫu cấu hình dùng gpt-5.4-mini, riêng sinh SQL dùng gpt-5.4 \\
+Embedding và vector store & text-embedding-3-small, Qdrant \\
+CSDL nghiệp vụ            & ClickHouse hoặc PostgreSQL, chọn theo từng domain \\
+Cache                     & Redis \\
+API                       & FastAPI, stream token qua SSE \\
+Giao diện                 & wren-ui, fork từ WrenAI (Next.js) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Schema linking hai tầng.} Mỗi bảng và mỗi cột là một điểm riêng trên
+Qdrant. Điểm xếp hạng của bảng $t$ kết hợp bốn thành phần:
+\begin{equation}
+  \mathrm{score}(t) = 0{,}4\, s_{\text{bảng}}(t) + 0{,}3\, s_{\text{cột}}(t)
+                    + 0{,}2\, s_{\text{từ vựng}}(t) + 0{,}1\, s_{\text{prior}}(t)
+\end{equation}
+trong đó $s_{\text{bảng}}$ là cosine của bảng, $s_{\text{cột}}$ là cosine của
+cột khớp tốt nhất, $s_{\text{từ vựng}}$ là điểm khớp từ vựng bỏ dấu và
+$s_{\text{prior}}$ là prior theo số dòng. Sau đó LLM chọn từ tối đa 20 ứng viên.
+
+\paragraph{Tri thức nghiệp vụ} đến từ hai nguồn. Một là bảng quy định đồng bộ từ
+Google Sheet sang Qdrant. Hai là khối quy tắc \code{TABLE\_RULES} viết cứng
+trong cấu hình, ví dụ ``lượt học'' là đếm bảng \code{DiemHocPhan}.
+
+\end{document}

@@ -33,3 +33,4 @@ google-auth>=2.20.0
 # Clickhouse
 clickhouse-sqlalchemy==0.3.2
 # asynch==0.2.4
+sqlglot==25.24.0

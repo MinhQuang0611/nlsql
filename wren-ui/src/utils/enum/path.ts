@@ -13,4 +13,11 @@ export enum Path {
   KnowledgeInstructions = '/knowledge/instructions',
   APIManagement = '/api-management',
   APIManagementHistory = '/api-management/history',
+  SemanticLayer = '/semantic-layer',
+  Explore = '/explore',
+  Dashboards = '/dashboards',
+  Catalog = '/catalog',
+  BusinessRules = '/business-rules',
+  Faq = '/faq',
+  Access = '/access',
 }

@@ -13,6 +13,7 @@ import json
 import logging
 import re
 from typing import Any, Optional
+from utils.pii import mask_rows
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -183,6 +184,7 @@ async def run_chart_agent(
     query_result: list[dict[str, Any]],
     forced_chart_type: Optional[str] = None,
     allow_llm: bool = False,
+    mask_keys: Optional[list[str]] = None,
 ) -> tuple[ChartConfig, list[dict[str, Any]], list[dict[str, Any]]]:
     """
     Args:
@@ -207,7 +209,9 @@ async def run_chart_agent(
 
     if allow_llm and _is_ambiguous(profiles):
         logger.info("[ChartAgent] dữ liệu có nhiều cách map trục — hỏi LLM")
-        chart_config = await _llm_config(user_query, query_result, profiles, forced_chart_type, chart_config)
+        # dòng mẫu đưa cho AI chọn trục: che cột thông tin cá nhân (utils/pii.py)
+        chart_config = await _llm_config(user_query, mask_rows(query_result, mask_keys), profiles, forced_chart_type,
+                                         chart_config)
 
     chart_data = _reshape_for_chart(query_result, chart_config)
     chart_data, adjusted = adjust_chart_data(
@@ -229,5 +233,6 @@ async def chart_agent(state: AgentState) -> dict:
         query_result=state.get("query_result", []),
         forced_chart_type=state.get("forced_chart_type"),
         allow_llm=wants_chart,
+        mask_keys=state.get("pii_columns") or [],
     )
     return {"chart_config": chart_config, "chart_data": chart_data, "column_profiles": column_profiles}

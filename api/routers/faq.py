@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy.future import select
@@ -9,6 +10,7 @@ from api.models.faq import FAQ
 from api.schemas.faq import FAQCreate, FAQUpdate, FAQResponse
 from db.connection import get_internal_db_context
 from config import get_settings
+from utils import vector_sync
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -196,3 +198,51 @@ async def search_faq(q: str = Query(..., min_length=1)):
             )
             return result.scalars().all()
 
+
+def _is_faq(payload: dict) -> bool:
+    return "cau_hoi" in payload
+
+
+async def _faq_items() -> list[tuple[str, str, dict]]:
+    async with get_internal_db_context() as db:
+        faqs = (await db.execute(select(FAQ))).scalars().all()
+    return [(f.id, f.cau_hoi, {"cau_hoi": f.cau_hoi, "cau_tra_loi": f.cau_tra_loi,
+                               "updated_at": f.updated_at.isoformat() if f.updated_at else None}) for f in faqs]
+
+
+@router.get("/faq/index-status")
+async def faq_index_status():
+    """Postgres có bao nhiêu FAQ, Qdrant (nơi node faq tìm) đã nạp bao nhiêu."""
+    items = await _faq_items()
+    return await asyncio.to_thread(vector_sync.index_status, get_qdrant_client(), COLLECTION_NAME, _is_faq,
+                                   {i for i, _, _ in items})
+
+
+@router.post("/faq/reindex")
+async def faq_reindex():
+    """Dựng lại faq_collection từ bảng FAQ."""
+    items = await _faq_items()
+    return await asyncio.to_thread(vector_sync.reindex, get_qdrant_client(), get_embeddings(), COLLECTION_NAME,
+                                   settings.embedding_dimensions, items, _is_faq)
+
+
+@router.get("/faq/test")
+async def faq_test(q: str = Query(..., min_length=1)):
+    """Thử một câu hỏi như node faq: điểm giống của các FAQ gần nhất và câu nào sẽ được trả lời."""
+    from agents.faq_agent import FAQ_THRESHOLD
+
+    def run():
+        qdrant = get_qdrant_client()
+        if not qdrant.collection_exists(COLLECTION_NAME):
+            return []
+        return qdrant.query_points(COLLECTION_NAME, query=get_embeddings().embed_query(q), limit=4,
+                                   with_payload=True).points
+
+    hits = await asyncio.to_thread(run)
+    out, answered = [], False
+    for h in hits:
+        match = not answered and h.score >= FAQ_THRESHOLD  # như faq_agent: chỉ câu đầu tiên vượt ngưỡng
+        answered = answered or match
+        out.append({"id": str(h.id), "cau_hoi": (h.payload or {}).get("cau_hoi", ""),
+                    "score": round(h.score, 4), "answered": match})
+    return {"threshold": FAQ_THRESHOLD, "hits": out}

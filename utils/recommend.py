@@ -39,7 +39,16 @@ Câu trả lời vừa nhận: {answer}
 Hãy đề xuất {num_recommend} câu hỏi tiếp theo mà người dùng nên hỏi.
 
 Lưu ý: Thông tin chỉ trong phạm vi hỏi đáp với cơ sở dữ liệu về quản lý đào tạo, sinh viên, ngành học, liên quan đến học viện, không liên quan đến các vấn đề khác và đây là . Không trả lời các câu hỏi không liên quan đến cơ sở dữ liệu.
+{scope}
+"""
 
+# Như câu hỏi gợi ý của Looker Conversational Analytics: bám theo trường của Explore mà NGƯỜI HỎI được thấy — người bị
+# giới hạn (semantic/access.py) không được gợi ý câu hỏi về trường bị ẩn rồi lại bị từ chối.
+_SCOPE = """
+PHẠM VI NGƯỜI HỎI ĐƯỢC XEM (theo quyền của họ):
+{fields}
+Chỉ gợi ý câu hỏi trả lời được bằng các trường / chỉ tiêu trong phạm vi này; không gợi ý câu hỏi về thông tin ngoài danh
+sách (kể cả thông tin cá nhân không có trong danh sách).
 """
 
 
@@ -48,6 +57,7 @@ async def generate_recommend_questions(
     answer: str,
     history: list[dict],
     num_recommend: int = 3,
+    fields: str | None = None,
 ) -> list[str]:
     """
     Gọi LLM để sinh `num_recommend` câu hỏi gợi ý tiếp theo.
@@ -57,6 +67,7 @@ async def generate_recommend_questions(
         answer: Câu trả lời từ agent.
         history: Danh sách dict {"role": "user"/"assistant", "content": "..."}.
         num_recommend: Số lượng câu hỏi gợi ý.
+        fields: Trường / chỉ tiêu người hỏi được xem (api/routers/chat.py _recommend_scope); None = không nêu.
 
     Returns:
         Danh sách câu hỏi gợi ý (list[str]).
@@ -81,6 +92,7 @@ async def generate_recommend_questions(
                 user_query=user_query,
                 answer=answer,
                 num_recommend=num_recommend,
+                scope=_SCOPE.format(fields=fields) if fields else "",
             )
         ),
     ]

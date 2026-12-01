@@ -53,6 +53,11 @@ class RouteSchema(BaseModel):
         default=None,
         description='Chỉ điền khi intent là "ambiguous": câu hỏi ngược lại để người dùng làm rõ.',
     )
+    standalone_query: Optional[str] = Field(
+        default=None,
+        description="LUÔN điền khi có lịch sử hội thoại: câu hỏi hiện tại viết lại cho tự hiểu được không cần lịch sử "
+                    "(xem mục CÂU HỎI ĐÃ LÀM RÕ); câu đã tự đủ nghĩa thì chép nguyên văn.",
+    )
 
 
 def _resolve_preset_domain(state: AgentState, available: list[str]) -> tuple[str | None, str | None]:
@@ -103,12 +108,19 @@ async def router_agent(state: AgentState) -> dict:
 
     intent = "out_of_scope"
     clarification_question: str | None = None
+    standalone: str | None = None
     try:
         response = await _llm.with_structured_output(RouteSchema).ainvoke(messages)
         intent = response.intent if response.intent in VALID_INTENTS else "out_of_scope"
         if response.intent not in VALID_INTENTS:
             logger.warning("[Router] intent lạ %r — rơi về out_of_scope", response.intent)
         clarification_question = response.clarification_question
+        # Không có lịch sử thì không có gì để làm rõ — giữ đúng câu người dùng gõ (LLM hay tiện tay sửa chữ,
+        # làm hỏng việc quét cách gọi như "cntt udu", "suất xắc").
+        # Không chặn theo chữ tham chiếu: câu nối tiếp ngầm ("số sinh viên đã nghỉ học là bn" sau câu có ngành, khoá)
+        # không có chữ "này / đó" nào. Router đổi chữ người dùng thì node schema sửa lại theo chữ gốc (_context_aliases).
+        if history and (response.standalone_query or "").strip():
+            standalone = response.standalone_query.strip()
 
         if ask_domain:
             if response.domain in available:
@@ -124,12 +136,15 @@ async def router_agent(state: AgentState) -> dict:
 
     logger.info("[Router] query=%r → intent=%s domain=%s (%s)",
                 user_query, intent, domain, domain_reasoning)
+    if standalone and standalone != user_query:
+        logger.info("[Router] câu hỏi đã làm rõ: %r", standalone)
 
     update: dict = {
         "intent": intent,
         "domain": domain,
         "domain_reasoning": domain_reasoning,
         "clarification_question": clarification_question,
+        "standalone_query": standalone,
     }
     # ambiguous kết thúc ngay tại đây — không cần node riêng chỉ để copy chuỗi.
     if intent == "ambiguous":

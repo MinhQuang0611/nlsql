@@ -47,6 +47,7 @@ Intent = Literal[
     "greeting",
     "out_of_scope",
     "ambiguous",
+    "unanswerable",   # node schema: câu hỏi về thứ mô hình ngữ nghĩa không có (luồng view) — câu trả lời đã ở `answer`
     "faq_answered",
 ]
 
@@ -67,16 +68,31 @@ class AgentState(TypedDict, total=False):
     domain_reasoning: Optional[str]
     intent: Intent
     clarification_question: Optional[str]
+    standalone_query: Optional[str]          # router viết lại câu hỏi cho tự hiểu được (thay "này / đó" theo lịch sử)
 
     # ── retrieval ────────────────────────────────────────────────────────
     relevant_tables: list[str]
     schema_context: list[TableSchema]
     knowledge_context: Optional[str]
     business_context: list[dict]
+    # Kế hoạch node schema trích ra khi có từ điển nghiệp vụ, đã kiểm với từ điển:
+    # {tables, metric, values: [{phrase, table, column, value}], invalid_values: [... + problem],
+    #  bridges, reason, warnings}
+    semantic_plan: Optional[dict]
+    faq_hit: Optional[dict]                  # {question, score} khi trúng FAQ — cho popup "vì sao"
 
     # ── sql ──────────────────────────────────────────────────────────────
     generated_sql: str
     sql_reasoning: str                       # kế hoạch suy luận (plan) của sql_gen
+    few_shot_questions: list[str]            # câu hỏi ví dụ đã đưa vào prompt sql_gen
+    sql_source: str                          # "compiled": code dịch phiếu ra SQL (nhánh B); "generated": LLM viết
+    # ── phân quyền dữ liệu (semantic/access.py) ───────────────────────────
+    access_user: Optional[dict]              # người hỏi khi "Xem với quyền của" {username, label, groups}; None = không giới hạn
+    access_scope: list[str]                  # giới hạn đã áp vào SQL (chữ), cho phần giải thích
+    access_applied: bool                     # SQL đã dựng dưới quyền người hỏi (executor chỉ chạy SQL như vậy)
+    access_denied: Optional[str]             # lý do từ chối theo quyền
+    pii_columns: list[str]                   # cột kết quả là thông tin cá nhân — che trước khi đưa cho AI (utils/pii.py)
+    fixes: list[str]                         # các lần code tự sửa trong node vừa chạy (utils/trace.py), cho popup giải thích
     sql_correction: SQLCorrectionResult
     final_sql: str
     retry_count: int                         # số lần sql_check từ chối
@@ -97,3 +113,8 @@ class AgentState(TypedDict, total=False):
     recommend_questions: Optional[list[str]]
     answer: str
     answer_format: Literal["text", "table", "chart+text"]
+
+
+def effective_query(state) -> str:
+    """Câu hỏi các bước tra cứu / lập kế hoạch dùng: câu router đã làm rõ, không có thì câu người dùng gõ."""
+    return (state.get("standalone_query") or "").strip() or state.get("user_query", "")

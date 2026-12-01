@@ -140,8 +140,23 @@ async def get_internal_db_context() -> AsyncGenerator[AsyncSession, None]:
 async def init_internal_db() -> None:
     """Tạo các bảng SQLAlchemy nội bộ (Conversation, Message, ...)."""
     import db.models.chat_history  # noqa: F401
+    import api.models.app_user  # noqa: F401  — bảng tài khoản (ALTER bên dưới cần bảng đã có)
+    import api.models.subject_area  # noqa: F401
     async with internal_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # create_all không thêm cột cho bảng đã có — cột mới thêm bằng ALTER … IF NOT EXISTS (chạy lại không sao).
+        from sqlalchemy import text as _text
+        await conn.execute(_text("ALTER TABLE subject_area ADD COLUMN IF NOT EXISTS members JSONB"))
+        await conn.execute(_text("ALTER TABLE subject_area ADD COLUMN IF NOT EXISTS instructions TEXT"))
+        await conn.execute(_text("ALTER TABLE dashboard ADD COLUMN IF NOT EXISTS filters JSONB NOT NULL DEFAULT '[]'"))
+        # Phân quyền dữ liệu (semantic/access.py): chính sách trên chủ đề; nhóm + thuộc tính trên tài khoản, thêm vai
+        # trò viewer (người hỏi, không làm mô hình) — như user attributes / groups của Looker, securityContext của Cube.
+        await conn.execute(_text("ALTER TABLE subject_area ADD COLUMN IF NOT EXISTS access_policy JSONB NOT NULL DEFAULT '[]'"))
+        await conn.execute(_text("ALTER TABLE app_user ADD COLUMN IF NOT EXISTS groups JSONB NOT NULL DEFAULT '[]'"))
+        await conn.execute(_text("ALTER TABLE app_user ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '{}'"))
+        await conn.execute(_text("ALTER TABLE app_user DROP CONSTRAINT IF EXISTS ck_app_user_role"))
+        await conn.execute(_text("ALTER TABLE app_user ADD CONSTRAINT ck_app_user_role "
+                                 "CHECK (role IN ('viewer', 'editor', 'approver', 'admin'))"))
     logger.info("Khởi tạo schema Internal Postgres thành công")
 
 

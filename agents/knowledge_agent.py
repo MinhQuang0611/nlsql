@@ -16,7 +16,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from qdrant_client import QdrantClient
 
 from config import get_settings
-from graph.state import AgentState
+from graph.state import AgentState, effective_query
 from prompts.knowledge import KNOWLEDGE_ANSWER_SYSTEM, KNOWLEDGE_ANSWER_HUMAN
 from utils.llm import make_llm
 
@@ -88,7 +88,8 @@ def _search_knowledge(user_query: str) -> tuple[str, list[dict]]:
                 business_rules.append({
                     "id": str(hit.id),
                     "tu_khoa": tu_khoa,
-                    "dinh_nghia_sql_logic": logic
+                    "dinh_nghia_sql_logic": logic,
+                    "score": round(float(score), 3),
                 })
             
             # --- Trường hợp 2: Dữ liệu từ Google Sheet (Văn bản thuần) ---
@@ -102,7 +103,8 @@ def _search_knowledge(user_query: str) -> tuple[str, list[dict]]:
                     business_rules.append({
                         "id": str(hit.id),
                         "tu_khoa": payload.get("title") or source or "Kiến thức bổ trợ",
-                        "dinh_nghia_sql_logic": content
+                        "dinh_nghia_sql_logic": content,
+                        "score": round(float(score), 3),
                     })
 
         if chunks:
@@ -125,7 +127,7 @@ async def knowledge_agent(state: AgentState) -> AgentState:
     - Với intent = domain_query:    chỉ tìm ngữ cảnh, để DB pipeline + domain_answer_agent tổng hợp.
     - Với intent = data_query:      chỉ tìm ngữ cảnh bổ trợ cho SQL generation.
     """
-    user_query = state.get("user_query", "")
+    user_query = effective_query(state)
     intent = state.get("intent", "")
 
     logger.info("[KnowledgeAgent] query=%r intent=%s", user_query, intent)

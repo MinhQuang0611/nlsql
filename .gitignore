@@ -72,3 +72,12 @@ deploy_config.zip
 
 # Mật khẩu tài khoản tạo bởi scripts/create_users.py
 secrets/
+
+# Claude Code: cấu hình cá nhân theo máy (đường dẫn Chromium cho skill design-taste-frontend)
+.claude/settings.local.json
+
+# Skill Claude cài từ ngoài (cài lại theo skills-lock.json)
+.claude/skills/
+
+# File sinh ra khi build TypeScript
+*.tsbuildinfo

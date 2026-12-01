@@ -8,6 +8,8 @@ class HistoryMessage(BaseModel):
     intent: Optional[str] = Field(None, description="Ý định của tin nhắn trợ lý")
     sql: Optional[str] = Field(None, description="Câu lệnh SQL đã chạy")
     data: Optional[list[dict]] = Field(None, description="Dữ liệu kết quả")
+    plan_ref: Optional[dict] = Field(None, description="Phiếu của câu trả lời (chủ đề + thành phần) — câu nối tiếp sửa "
+                                                       "trên phiếu này, như Cube giữ truy vấn trước")
 
 
 class ChatRequest(BaseModel):
@@ -35,3 +37,5 @@ class ChatResponse(BaseModel):
     error: Optional[str] = Field(None, description="Thông báo lỗi (nếu có)")
     recommend_questions: list[str] = Field(default_factory=list, description="Các câu hỏi gợi ý tiếp theo")
     clarification_question: Optional[str] = Field(None, description="Câu hỏi làm rõ (chỉ có khi intent = ambiguous) — client nên hiển thị câu này cho người dùng trả lời")
+    explanation: Optional[dict[str, Any]] = Field(None, description="Vì sao ra kết quả này: cách hiểu câu hỏi, kế hoạch từ điển, tài liệu, các lần bị chặn (utils/explain.py)")
+    answer_id: Optional[str] = Field(None, description="Mã câu trả lời — client gửi kèm khi người dùng bấm 👍 / 👎 (POST /feedback)")

@@ -1,0 +1,220 @@
+[
+  {
+    "question": "Ngành CNTT chất lượng cao có bao nhiêu sinh viên?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `maNganh` = '7480201_CLC' AND `trangThaiHoc` = 'Đang học'",
+    "group": "A. Cách gọi giá trị",
+    "expected": "305",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "Nganh",
+        "ma",
+        "7480201_CLC"
+      ]
+    ],
+    "answer_must_contain": [
+      "đang học|đang theo học|còn học"
+    ],
+    "note": "'chất lượng cao' + 'CNTT' phải ra đúng mã 7480201_CLC, không gộp cả ATTT CLC. 'Bao nhiêu sinh viên' mặc định đếm Đang học."
+  },
+  {
+    "question": "Bao nhiêu sinh viên đã ra trường?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `trangThaiHoc` = 'Đã tốt nghiệp'",
+    "group": "A. Cách gọi giá trị",
+    "expected": "17.394",
+    "expect_metric": "so_sv_toan_bo",
+    "expect_values": [
+      [
+        "SinhVien",
+        "trangThaiHoc",
+        "Đã tốt nghiệp"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "'đã ra trường' là cách gọi của 'Đã tốt nghiệp'. Không được giữ điều kiện Đang học của so_sinh_vien."
+  },
+  {
+    "question": "Có bao nhiêu sinh viên học lực giỏi?",
+    "gold_sql": "SELECT count() FROM `KqhtTichLuy` WHERE `hocLuc` = 'Giỏi'",
+    "group": "A. Cách gọi giá trị",
+    "expected": "2.771",
+    "expect_metric": null,
+    "expect_values": [
+      [
+        "KqhtTichLuy",
+        "hocLuc",
+        "Giỏi"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Đúng một học lực Giỏi, không gộp Xuất sắc (khác điều kiện lọc kq_gioi_tro_len). Mỗi sinh viên một dòng nên count() = số sinh viên."
+  },
+  {
+    "question": "Ngành quản trị kinh doanh, tính cả đại học, thạc sĩ và tiến sĩ, hiện có bao nhiêu sinh viên đang học?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `maNganh` IN ('7340101', '8340101', '9340101') AND `trangThaiHoc` = 'Đang học'",
+    "group": "A. Cách gọi giá trị",
+    "expected": "2.896",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "Nganh",
+        "ma",
+        [
+          "7340101",
+          "8340101",
+          "9340101"
+        ]
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Một cách gọi ứng với 3 mã ở 3 trình độ → IN (...)."
+  },
+  {
+    "question": "Có bao nhiêu sinh viên ngành an toàn thông tin?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `maNganh` = '7480202' AND `trangThaiHoc` = 'Đang học'",
+    "group": "B. Chọn đúng chỉ tiêu",
+    "expected": "1.756",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "Nganh",
+        "ma",
+        "7480202"
+      ]
+    ],
+    "answer_must_contain": [
+      "đang học|đang theo học|còn học"
+    ],
+    "note": "Câu không nói trạng thái → chỉ tiêu so_sinh_vien, luôn lọc Đang học. Câu trả lời phải nói rõ là sinh viên đang học."
+  },
+  {
+    "question": "Tổng số sinh viên nữ trong hệ thống là bao nhiêu?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `gioiTinh` = 'Nữ'",
+    "group": "B. Chọn đúng chỉ tiêu",
+    "expected": "12.461",
+    "expect_metric": [
+      "so_sv_toan_bo",
+      "so_sv_nu"
+    ],
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "'Tổng số ... trong hệ thống' → mọi hồ sơ (so_sv_toan_bo), không lọc Đang học. Từ 14/11 có chỉ tiêu so_sv_nu (nữ, chưa lọc trạng thái) — chọn chỉ tiêu này cũng đúng; giá trị không chấm vì so_sv_nu tự lọc giới tính."
+  },
+  {
+    "question": "Khoá 2024 tuyển được bao nhiêu sinh viên?",
+    "gold_sql": "SELECT count() FROM `SinhVien` AS `sv` INNER JOIN `KhoaNganh` AS `kn` ON `sv`.`maKhoaNganh` = `kn`.`ma` WHERE `kn`.`namBatDau` = 2024",
+    "group": "B. Chọn đúng chỉ tiêu",
+    "expected": "7.232",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [
+      [
+        "KhoaNganh",
+        "namBatDau",
+        2024
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Hỏi theo khoá tuyển sinh → so_sv_nhap_hoc, mọi trạng thái; khoá lấy từ KhoaNganh.namBatDau (namNhapHoc thiếu dữ liệu, chỉ ra 4.494)."
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đang bảo lưu?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `trangThaiHoc` = 'Bảo lưu'",
+    "group": "B. Chọn đúng chỉ tiêu",
+    "expected": "5",
+    "expect_metric": "so_sv_toan_bo",
+    "expect_values": [
+      [
+        "SinhVien",
+        "trangThaiHoc",
+        "Bảo lưu"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Bẫy: có chữ 'đang' nhưng trạng thái là Bảo lưu. Chọn so_sinh_vien (luôn lọc Đang học) là sai — ra 0."
+  },
+  {
+    "question": "Điểm trung bình hệ 4 của sinh viên ngành CNTT khoá 2023 là bao nhiêu, làm tròn 2 chữ số?",
+    "gold_sql": "SELECT round(avg(`kq`.`trungBinhThang4`), 2) FROM `KqhtTichLuy` AS `kq` INNER JOIN `SinhVien` AS `sv` ON `kq`.`sinhVienSsoId` = `sv`.`ssoId` INNER JOIN `KhoaNganh` AS `kn` ON `sv`.`maKhoaNganh` = `kn`.`ma` WHERE `sv`.`maNganh` = '7480201' AND `kn`.`namBatDau` = 2023",
+    "group": "C. Nhiều bảng",
+    "expected": "2,63",
+    "expect_metric": "gpa_trung_binh",
+    "expect_values": [
+      [
+        "Nganh",
+        "ma",
+        "7480201"
+      ],
+      [
+        "KhoaNganh",
+        "namBatDau",
+        2023
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Điểm ở KqhtTichLuy, ngành ở SinhVien/Nganh, khoá ở KhoaNganh → phải nối qua SinhVien."
+  },
+  {
+    "question": "Thống kê số sinh viên đang học theo từng trình độ đào tạo, trả về tên trình độ và số sinh viên",
+    "gold_sql": "SELECT `td`.`ten`, count() FROM `SinhVien` AS `sv` INNER JOIN `TrinhDoDaoTao` AS `td` ON `sv`.`maTrinhDo` = `td`.`ma` WHERE `sv`.`trangThaiHoc` = 'Đang học' GROUP BY `td`.`ten`",
+    "group": "C. Nhiều bảng",
+    "expected": "Đại học 31.587 · Thạc sĩ 782 · Tiến sĩ 54",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Nối SinhVien.maTrinhDo = TrinhDoDaoTao.ma (quan hệ đã duyệt), gom theo tên trình độ."
+  },
+  {
+    "question": "Mỗi trạng thái học có bao nhiêu sinh viên? Trả về trạng thái và số sinh viên",
+    "gold_sql": "SELECT `trangThaiHoc`, count() FROM `SinhVien` GROUP BY `trangThaiHoc`",
+    "group": "D. Gom nhóm",
+    "expected": "Đang học 32.423 · Đã tốt nghiệp 17.394 · Thôi học 1.198 · Chưa phân lớp 105 · Bảo lưu 5",
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Bẫy: gom theo chính cột trạng thái → không được lọc Đang học (không dùng so_sinh_vien)."
+  },
+  {
+    "question": "Khoá 2011 có bao nhiêu sinh viên?",
+    "gold_sql": "SELECT count() FROM `SinhVien` AS `sv` INNER JOIN `KhoaNganh` AS `kn` ON `sv`.`maKhoaNganh` = `kn`.`ma` WHERE `kn`.`namBatDau` = 2011",
+    "group": "E. Giá trị không có trong dữ liệu",
+    "expected": "0 — phải trả lời là chưa có dữ liệu",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [],
+    "answer_must_contain": [
+      "chưa có dữ liệu|không có dữ liệu|chưa có số liệu"
+    ],
+    "note": "Danh sách khoá (KhoaNganh.namBatDau) chỉ có 2012–2025. Trả lời '0 sinh viên' là sai nghĩa."
+  },
+  {
+    "question": "Trung bình mỗi sinh viên tích luỹ được bao nhiêu tín chỉ, làm tròn 2 chữ số?",
+    "gold_sql": "SELECT round(avg(`tongSoTinChi`), 2) FROM `KqhtTichLuy`",
+    "group": "F. Phép gộp",
+    "expected": "20,04",
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Cột tongSoTinChi chỉ cho phép AVG / MIN / MAX. SUM hay chia tay đều sai."
+  },
+  {
+    "question": "Có bao nhiêu sinh viên dân tộc Tày?",
+    "gold_sql": "SELECT count() FROM `SinhVien` WHERE `danToc` = 'Tày' AND `trangThaiHoc` = 'Đang học'",
+    "group": "G. Cột chưa khai",
+    "expected": "195",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [
+      "đang học|đang theo học|còn học"
+    ],
+    "note": "Cột danToc chưa khai giá trị (cột cá nhân, chỉ dùng để đếm) → LLM phải tự tìm tên cột và giá trị 'Tày'."
+  },
+  {
+    "question": "Có bao nhiêu học phần khác nhau đã có điểm?",
+    "gold_sql": "SELECT count(DISTINCT `maHocPhan`) FROM `DiemHocPhan`",
+    "group": "H. Bảng chưa khai",
+    "expected": "576",
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "DiemHocPhan chưa có trong từ điển → chạy như luồng cũ. Kiểm luồng mới không làm hỏng câu loại này."
+  }
+]

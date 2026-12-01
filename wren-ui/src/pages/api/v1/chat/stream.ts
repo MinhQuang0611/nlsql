@@ -45,6 +45,14 @@ export default async function handler(
     headers: {
       'Content-Type': 'application/json',
       'Content-Length': Buffer.byteLength(rawBody),
+      // "Xem với quyền của" (utils/viewAs.ts) — server tự tra quyền theo tài khoản này
+      ...(typeof req.headers['x-view-as'] === 'string'
+        ? { 'X-View-As': req.headers['x-view-as'] }
+        : {}),
+      // đăng nhập (utils/auth.ts) — server kiểm token
+      ...(typeof req.headers.authorization === 'string'
+        ? { Authorization: req.headers.authorization }
+        : {}),
     },
   };
 

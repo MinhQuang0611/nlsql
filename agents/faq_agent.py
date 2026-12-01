@@ -13,7 +13,7 @@ settings = get_settings()
 
 _FAQ_COLLECTION = "faq_collection"
 _SEARCH_LIMIT = 4
-_FAQ_THRESHOLD = 0.70
+FAQ_THRESHOLD = 0.70   # API /faq/test dùng cùng ngưỡng
 
 @lru_cache(maxsize=1)
 def _get_qdrant() -> QdrantClient:
@@ -55,8 +55,9 @@ def _search_faq(user_query: str) -> tuple[dict|None, list[str]]:
             payload = hit.payload or {}
             question = payload.get("cau_hoi", "")
             
-            if score >= _FAQ_THRESHOLD and best_hit is None:
+            if score >= FAQ_THRESHOLD and best_hit is None:
                 best_hit = {
+                    "question": question,
                     "answer": payload.get("cau_tra_loi", ""),
                     "score": score
                 }
@@ -85,7 +86,8 @@ async def faq_agent(state: AgentState) -> dict:
             "intent": "faq_answered",
             "answer": best_hit["answer"],
             "answer_format": "text",
-            "recommend_questions": recommend_questions
+            "recommend_questions": recommend_questions,
+            "faq_hit": {"question": best_hit.get("question", ""), "score": round(float(best_hit["score"]), 3)},
         }
 
     logger.info("[FAQAgency] Không trúng FAQ, chuyển sang xử lý mặc định.")

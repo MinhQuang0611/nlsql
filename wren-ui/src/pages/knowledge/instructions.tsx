@@ -1,14 +1,13 @@
-import {
-  Button,
-  Tag,
-  Table,
-  TableColumnsType,
-  Typography,
-  message,
-} from 'antd';
+import { Tag, Table, TableColumnsType, Typography, message } from 'antd';
 import styled from 'styled-components';
-import SiderLayout from '@/components/layouts/SiderLayout';
-import PageLayout from '@/components/layouts/PageLayout';
+import Link from 'next/link';
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
+import ToolPage, {
+  EmptyState,
+  PrimaryButton,
+  Sheet,
+} from '@/components/layouts/ToolPage';
+import { knowledgeTabs } from '@/components/pages/knowledge/tabs';
 import { InstructionsSVG } from '@/utils/svgs';
 import QuestionOutlined from '@ant-design/icons/QuestionOutlined';
 import { MORE_ACTION } from '@/utils/enum';
@@ -69,7 +68,7 @@ export default function ManageInstructions() {
     useCreateInstructionMutation(
       getBaseOptions({
         onCompleted: () => {
-          message.success('Successfully created instruction.');
+          message.success('Đã thêm hướng dẫn.');
         },
       }),
     );
@@ -78,7 +77,7 @@ export default function ManageInstructions() {
     useUpdateInstructionMutation(
       getBaseOptions({
         onCompleted: () => {
-          message.success('Successfully updated instruction.');
+          message.success('Đã lưu hướng dẫn.');
         },
       }),
     );
@@ -86,7 +85,7 @@ export default function ManageInstructions() {
   const [deleteInstructionMutation] = useDeleteInstructionMutation(
     getBaseOptions({
       onCompleted: () => {
-        message.success('Successfully deleted instruction.');
+        message.success('Đã xoá hướng dẫn.');
       },
     }),
   );
@@ -138,7 +137,7 @@ export default function ManageInstructions() {
             ))}
             {moreCount > 0 && (
               <div className="text-sm gray-7 pl-1">
-                +{moreCount} more question{moreCount > 1 ? 's' : ''}
+                +{moreCount} câu hỏi khác
               </div>
             )}
           </StyledQuestionsBlock>
@@ -149,7 +148,7 @@ export default function ManageInstructions() {
       title: 'Thời gian tạo',
       dataIndex: 'createdAt',
       width: 130,
-      render: (time) => <Text className="gray-7">{getCompactTime(time)}</Text>,
+      render: (time) => <Text type="secondary">{getCompactTime(time)}</Text>,
     },
     {
       key: 'action',
@@ -164,39 +163,29 @@ export default function ManageInstructions() {
     },
   ];
 
+  const add = () => instructionModal.openModal();
+
   return (
-    <SiderLayout loading={false}>
-      <PageLayout
-        title={
-          <>
-            <StyledInstructionsIcon className="mr-2 gray-8" />
-            Quản lý hướng dẫn
-          </>
-        }
-        titleExtra={
-          <Button type="primary" onClick={() => instructionModal.openModal()}>
-            Thêm hướng dẫn
-          </Button>
-        }
-        description={
-          <>
-            Tại trang này, bạn có thể quản lý các hướng dẫn đã lưu để định hướng
-            PTIT AI trong việc tạo truy vấn SQL. Các hướng dẫn này giúp PTIT AI
-            hiểu mô hình dữ liệu và quy tắc nghiệp vụ của bạn, cải thiện độ
-            chính xác của truy vấn và giảm nhu cầu chỉnh sửa thủ công.{' '}
-            {/* <Link
-              className="gray-8 underline"
-              href="https://docs.getwren.ai/oss/guide/knowledge/instructions"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Learn more.
-            </Link> */}
-          </>
-        }
-      >
+    <ToolPage
+      icon={<StyledInstructionsIcon />}
+      title="Kho kiến thức"
+      tabs={knowledgeTabs('instructions', instructions.length)}
+      hint="Hướng dẫn viết bằng lời để định hướng AI khi tạo truy vấn"
+      actions={
+        <PrimaryButton type="button" onClick={add}>
+          <PlusOutlined /> Thêm hướng dẫn
+        </PrimaryButton>
+      }
+      note={
+        <>
+          Mục này thuộc bộ Wren gốc — chatbot hiện tại không đọc. Quy định cho
+          chatbot nằm ở <Link href="/business-rules">Quy định nghiệp vụ</Link>{' '}
+          (quy định chữ, quy tắc có điều kiện).
+        </>
+      }
+    >
+      <Sheet>
         <Table
-          className="ant-table-has-header"
           dataSource={instructions}
           loading={loading}
           columns={columns}
@@ -207,26 +196,40 @@ export default function ManageInstructions() {
             size: 'small',
           }}
           scroll={{ x: 1080 }}
-        />
-        <InstructionDrawer
-          {...instructionDrawer.state}
-          onClose={instructionDrawer.closeDrawer}
-        />
-        <InstructionModal
-          {...instructionModal.state}
-          onClose={instructionModal.closeModal}
-          loading={createInstructionLoading || updateInstructionLoading}
-          onSubmit={async ({ id, data }) => {
-            if (id) {
-              await updateInstructionMutation({
-                variables: { where: { id }, data },
-              });
-            } else {
-              await createInstructionMutation({ variables: { data } });
-            }
+          locale={{
+            emptyText: (
+              <EmptyState
+                icon={<StyledInstructionsIcon />}
+                title="Chưa có hướng dẫn nào"
+                text="Hướng dẫn là một đoạn quy tắc bằng lời, áp cho mọi câu hỏi hoặc chỉ cho các câu hỏi bạn chọn."
+                action={
+                  <PrimaryButton type="button" onClick={add}>
+                    <PlusOutlined /> Thêm hướng dẫn đầu tiên
+                  </PrimaryButton>
+                }
+              />
+            ),
           }}
         />
-      </PageLayout>
-    </SiderLayout>
+      </Sheet>
+      <InstructionDrawer
+        {...instructionDrawer.state}
+        onClose={instructionDrawer.closeDrawer}
+      />
+      <InstructionModal
+        {...instructionModal.state}
+        onClose={instructionModal.closeModal}
+        loading={createInstructionLoading || updateInstructionLoading}
+        onSubmit={async ({ id, data }) => {
+          if (id) {
+            await updateInstructionMutation({
+              variables: { where: { id }, data },
+            });
+          } else {
+            await createInstructionMutation({ variables: { data } });
+          }
+        }}
+      />
+    </ToolPage>
   );
 }

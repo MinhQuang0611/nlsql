@@ -1,8 +1,14 @@
 import dynamic from 'next/dynamic';
-import { Button, message, Table, TableColumnsType, Typography } from 'antd';
+import { message, Table, TableColumnsType, Typography } from 'antd';
 import { format } from 'sql-formatter';
-import SiderLayout from '@/components/layouts/SiderLayout';
-import PageLayout from '@/components/layouts/PageLayout';
+import Link from 'next/link';
+import PlusOutlined from '@ant-design/icons/PlusOutlined';
+import ToolPage, {
+  EmptyState,
+  PrimaryButton,
+  Sheet,
+} from '@/components/layouts/ToolPage';
+import { knowledgeTabs } from '@/components/pages/knowledge/tabs';
 import FunctionOutlined from '@ant-design/icons/FunctionOutlined';
 import { MORE_ACTION } from '@/utils/enum';
 import { getCompactTime } from '@/utils/time';
@@ -48,7 +54,7 @@ export default function ManageQuestionSQLPairs() {
     useCreateSqlPairMutation(
       getBaseOptions({
         onCompleted: () => {
-          message.success('Successfully created question-sql pair.');
+          message.success('Đã thêm cặp câu hỏi – SQL.');
         },
       }),
     );
@@ -56,7 +62,7 @@ export default function ManageQuestionSQLPairs() {
   const [deleteSqlPairMutation] = useDeleteSqlPairMutation(
     getBaseOptions({
       onCompleted: () => {
-        message.success('Successfully deleted question-sql pair.');
+        message.success('Đã xoá cặp câu hỏi – SQL.');
       },
     }),
   );
@@ -65,7 +71,7 @@ export default function ManageQuestionSQLPairs() {
     useUpdateSqlPairMutation(
       getBaseOptions({
         onCompleted: () => {
-          message.success('Successfully updated question-sql pair.');
+          message.success('Đã lưu cặp câu hỏi – SQL.');
         },
       }),
     );
@@ -108,7 +114,7 @@ export default function ManageQuestionSQLPairs() {
       title: 'Thời gian tạo',
       dataIndex: 'createdAt',
       width: 130,
-      render: (time) => <Text className="gray-7">{getCompactTime(time)}</Text>,
+      render: (time) => <Text type="secondary">{getCompactTime(time)}</Text>,
     },
     {
       key: 'action',
@@ -123,42 +129,32 @@ export default function ManageQuestionSQLPairs() {
     },
   ];
 
+  const add = () => questionSqlPairModal.openModal();
+
   return (
-    <SiderLayout loading={false}>
-      <PageLayout
-        title={
-          <>
-            <FunctionOutlined className="mr-2 gray-8" />
-            Quản lý cặp câu hỏi-SQL
-          </>
-        }
-        titleExtra={
-          <Button
-            type="primary"
-            className=""
-            onClick={() => questionSqlPairModal.openModal()}
-          >
-            Thêm cặp câu hỏi-SQL
-          </Button>
-        }
-        description={
-          <>
-            Tại trang này, bạn có thể quản lý các cặp câu hỏi-SQL đã lưu. Các
-            cặp này giúp PTIT AI học cách tổ chức của bạn viết SQL, cho phép tạo
-            ra các truy vấn phù hợp hơn với mong đợi của bạn.{' '}
-            {/* <Link
-              className="gray-8 underline"
-              href="https://docs.getwren.ai/oss/guide/knowledge/question-sql-pairs"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Learn more.
-            </Link> */}
-          </>
-        }
-      >
+    <ToolPage
+      icon={<FunctionOutlined />}
+      title="Kho kiến thức"
+      tabs={knowledgeTabs('pairs', sqlPairs.length)}
+      hint="Câu hỏi mẫu kèm SQL đúng — để AI học cách viết truy vấn của trường"
+      actions={
+        <PrimaryButton type="button" onClick={add}>
+          <PlusOutlined /> Thêm cặp câu hỏi – SQL
+        </PrimaryButton>
+      }
+      note={
+        <>
+          Mục này thuộc bộ Wren gốc — chatbot hiện tại không đọc. Muốn chatbot
+          học theo câu mẫu, thêm ở{' '}
+          <Link href="/business-rules?tab=subjects">
+            Quy định nghiệp vụ › Chủ đề › Câu mẫu
+          </Link>
+          .
+        </>
+      }
+    >
+      <Sheet>
         <Table
-          className="ant-table-has-header"
           dataSource={sqlPairs}
           loading={loading}
           columns={columns}
@@ -169,26 +165,40 @@ export default function ManageQuestionSQLPairs() {
             size: 'small',
           }}
           scroll={{ x: 1080 }}
-        />
-        <SQLPairDrawer
-          {...sqlPairDrawer.state}
-          onClose={sqlPairDrawer.closeDrawer}
-        />
-        <QuestionSQLPairModal
-          {...questionSqlPairModal.state}
-          onClose={questionSqlPairModal.closeModal}
-          loading={createSqlPairLoading || editSqlPairLoading}
-          onSubmit={async ({ id, data }) => {
-            if (id) {
-              await editSqlPairMutation({
-                variables: { where: { id }, data },
-              });
-            } else {
-              await createSqlPairMutation({ variables: { data } });
-            }
+          locale={{
+            emptyText: (
+              <EmptyState
+                icon={<FunctionOutlined />}
+                title="Chưa có cặp câu hỏi – SQL nào"
+                text="Mỗi cặp gồm một câu hỏi như người dùng hay hỏi và câu SQL trả lời đúng câu đó."
+                action={
+                  <PrimaryButton type="button" onClick={add}>
+                    <PlusOutlined /> Thêm cặp đầu tiên
+                  </PrimaryButton>
+                }
+              />
+            ),
           }}
         />
-      </PageLayout>
-    </SiderLayout>
+      </Sheet>
+      <SQLPairDrawer
+        {...sqlPairDrawer.state}
+        onClose={sqlPairDrawer.closeDrawer}
+      />
+      <QuestionSQLPairModal
+        {...questionSqlPairModal.state}
+        onClose={questionSqlPairModal.closeModal}
+        loading={createSqlPairLoading || editSqlPairLoading}
+        onSubmit={async ({ id, data }) => {
+          if (id) {
+            await editSqlPairMutation({
+              variables: { where: { id }, data },
+            });
+          } else {
+            await createSqlPairMutation({ variables: { data } });
+          }
+        }}
+      />
+    </ToolPage>
   );
 }

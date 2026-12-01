@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy.future import select
@@ -9,6 +10,7 @@ from api.models.business_rule import BusinessRule
 from api.schemas.business_rule import BusinessRuleCreate, BusinessRuleUpdate, BusinessRuleResponse
 from db.connection import get_internal_db_context
 from config import get_settings
+from utils import vector_sync
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -69,7 +71,8 @@ async def search_knowledge(q: str = Query(..., description="Query for vector sea
                 id=str(hit.id),
                 tu_khoa=payload.get("tu_khoa", ""),
                 dinh_nghia_sql_logic=payload.get("dinh_nghia_sql_logic", ""),
-                updated_at=payload.get("updated_at", "2024-01-01T00:00:00")
+                updated_at=payload.get("updated_at", "2024-01-01T00:00:00"),
+                score=round(float(hit.score), 4) if hit.score is not None else None,
             ))
         return rules
     except Exception as e:
@@ -187,3 +190,32 @@ async def delete_knowledge_rule(rule_id: str = Path(...)):
             logger.error(f"Failed to delete from Qdrant: {e}")
 
         return {"message": "Đã xóa quy định thành công."}
+
+
+def _is_rule(payload: dict) -> bool:
+    # Điểm nạp từ Google Sheet có title/content, không có tu_khoa — reindex không đụng tới.
+    return "tu_khoa" in payload
+
+
+async def _rule_items() -> list[tuple[str, str, dict]]:
+    async with get_internal_db_context() as db:
+        rules = (await db.execute(select(BusinessRule))).scalars().all()
+    return [(r.id, f"Nghiệp vụ: {r.tu_khoa}. Định nghĩa: {r.dinh_nghia_sql_logic}",
+             {"tu_khoa": r.tu_khoa, "dinh_nghia_sql_logic": r.dinh_nghia_sql_logic,
+              "updated_at": r.updated_at.isoformat() if r.updated_at else None}) for r in rules]
+
+
+@router.get("/knowledge/index-status")
+async def knowledge_index_status():
+    """Postgres có bao nhiêu quy định, Qdrant (nơi node knowledge tìm) đã nạp bao nhiêu."""
+    items = await _rule_items()
+    return await asyncio.to_thread(vector_sync.index_status, get_qdrant_client(), COLLECTION_NAME, _is_rule,
+                                   {i for i, _, _ in items})
+
+
+@router.post("/knowledge/reindex")
+async def knowledge_reindex():
+    """Dựng lại các điểm quy định trong knowledge_collection từ bảng QuyDinhNghiepVu."""
+    items = await _rule_items()
+    return await asyncio.to_thread(vector_sync.reindex, get_qdrant_client(), get_embeddings(), COLLECTION_NAME,
+                                   settings.embedding_dimensions, items, _is_rule)

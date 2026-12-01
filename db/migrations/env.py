@@ -16,6 +16,8 @@ from db.connection import Base
 from api.models.business_rule import BusinessRule
 from api.models.faq import FAQ
 from api.models.app_user import AppUser
+from api.models.data_dictionary import DatasetDictionary, ColumnDictionary, RelationshipContract
+from api.models.expert_rule import ExpertRule
 
 settings = get_settings()
 

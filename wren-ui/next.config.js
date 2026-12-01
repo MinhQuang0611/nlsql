@@ -48,6 +48,20 @@ const nextConfig = withLess({
         source: '/api/v1/:path*',
         destination: `${process.env.WREN_ENGINE_URL || 'http://app:8388'}/api/v1/:path*`,
       },
+      {
+        // Tài liệu API (Swagger) của FastAPI — xem qua tên miền: /docs, trang này tải /openapi.json
+        source: '/docs',
+        destination: `${process.env.WREN_ENGINE_URL || 'http://app:8388'}/docs`,
+      },
+      {
+        source: '/openapi.json',
+        destination: `${process.env.WREN_ENGINE_URL || 'http://app:8388'}/openapi.json`,
+      },
+      {
+        // Trang quản lý quy định nghiệp vụ do FastAPI phục vụ (static/manage_knowledge.html)
+        source: '/manage_knowledge',
+        destination: `${process.env.WREN_ENGINE_URL || 'http://app:8388'}/manage_knowledge`,
+      },
     ];
   },
   // routes redirect

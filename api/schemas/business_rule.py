@@ -16,5 +16,6 @@ class BusinessRuleUpdate(BaseModel):
 class BusinessRuleResponse(BusinessRuleBase):
     id: str
     updated_at: datetime
+    score: Optional[float] = None  # chỉ có ở /knowledge/search: độ giống với câu hỏi (cosine)
     
     model_config = ConfigDict(from_attributes=True)

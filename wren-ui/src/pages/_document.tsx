@@ -34,6 +34,13 @@ export default class AppDocument extends Document {
       <Html>
         <Head>
           {this.props.styles}
+          {/* Be Vietnam Pro: font thiết kế cho tiếng Việt (dấu rõ, cân), dùng cho các trang quản trị (kb-admin.less) */}
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"
+          />
           <script src="https://cdn.jsdelivr.net/npm/vega@5" />
           <script src="https://cdn.jsdelivr.net/npm/vega-lite@5" />
           <script src="https://cdn.jsdelivr.net/npm/vega-embed@6" />

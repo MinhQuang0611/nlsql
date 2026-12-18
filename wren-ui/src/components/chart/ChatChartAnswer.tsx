@@ -1,29 +1,32 @@
 import styled from 'styled-components';
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Select, Row, Col, Table, Typography } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Popover, Select, Table, Tooltip } from 'antd';
+import TableOutlined from '@ant-design/icons/TableOutlined';
+import BarChartOutlined from '@ant-design/icons/BarChartOutlined';
+import LineChartOutlined from '@ant-design/icons/LineChartOutlined';
+import PieChartOutlined from '@ant-design/icons/PieChartOutlined';
+import SlidersOutlined from '@ant-design/icons/SlidersOutlined';
+import { T } from '@/components/pages/explore/theme';
 
-const { Text } = Typography;
-
-// Declare window.vegaEmbed (loaded via CDN in _app.tsx)
+// Khối dữ liệu dưới câu trả lời chat: bảng / biểu đồ đổi được ngay tại chỗ (vega-lite nạp qua CDN ở _app.tsx). Cùng
+// bảng màu và kiểu trục với biểu đồ trang Khám phá. Chọn sẵn trục theo kiểu dữ liệu: trục giá trị luôn là cột số (cấu
+// hình LLM đôi khi chọn nhầm cột mã), trục nhóm ưu tiên cột chữ có tên (ten) hơn cột mã.
 declare global {
   interface Window {
     vegaEmbed: any;
   }
 }
 
-// ─── Chart type options ─────────────────────────────────────────────
-const CHART_TYPE_OPTIONS = [
-  { label: '📊 Bar', value: 'bar' },
-  { label: '📈 Line', value: 'line' },
-  { label: '🔵 Pie', value: 'pie' },
-  { label: '📉 Area', value: 'area' },
-  { label: '⬡ Scatter', value: 'scatter' },
-  { label: '🔢 Number', value: 'number' },
-  { label: '📋 Table', value: 'table' },
+type ChartType = 'table' | 'bar' | 'line' | 'pie' | 'area' | 'scatter';
+
+const TYPES: { key: ChartType; label: string; icon: React.ReactNode }[] = [
+  { key: 'table', label: 'Bảng', icon: <TableOutlined /> },
+  { key: 'bar', label: 'Cột', icon: <BarChartOutlined /> },
+  { key: 'line', label: 'Đường', icon: <LineChartOutlined /> },
+  { key: 'pie', label: 'Tròn', icon: <PieChartOutlined /> },
 ];
 
-// ─── Vega mark mapping ──────────────────────────────────────────────
-const MARK_MAP: Record<string, string> = {
+const MARK: Record<string, string> = {
   bar: 'bar',
   line: 'line',
   area: 'area',
@@ -31,121 +34,129 @@ const MARK_MAP: Record<string, string> = {
   scatter: 'point',
 };
 
-// ─── Styled ─────────────────────────────────────────────────────────
-const ChartPanel = styled.div`
-  border: 1px solid var(--gray-4, #d9d9d9);
+const SERIES = [
+  '#2a78d6',
+  '#eb6834',
+  '#1baf7a',
+  '#eda100',
+  '#e87ba4',
+  '#008300',
+  '#6250d6',
+  '#e34948',
+];
+
+const Panel = styled.div`
+  margin-top: 14px;
+  border: 1px solid ${T.line};
   border-radius: 12px;
+  background: ${T.panel};
   overflow: hidden;
-  margin-top: 16px;
-  background: var(--white, #fff);
 `;
 
-const Toolbar = styled.div`
-  background: var(--gray-2, #fafafa);
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--gray-4, #d9d9d9);
-
-  .ant-select { min-width: 120px; }
-  label {
-    display: block;
-    font-size: 11px;
-    color: var(--gray-7, #8c8c8c);
-    margin-bottom: 4px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-`;
-
-const ChartArea = styled.div`
-  padding: 16px;
-  min-height: 340px;
+const Bar = styled.div`
   display: flex;
   align-items: center;
-  justify-content: center;
-`;
-
-const NumberDisplay = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 280px;
+  justify-content: space-between;
   gap: 8px;
-`;
-
-const NumberValue = styled.div`
-  font-size: 56px;
-  font-weight: 700;
-  color: var(--blue-6, #1677ff);
-  line-height: 1;
-`;
-
-const NumberLabel = styled.div`
-  font-size: 14px;
-  color: var(--gray-7, #8c8c8c);
-  font-weight: 500;
-`;
-
-// ─── Build a Vega-Lite JSON spec ────────────────────────────────────
-function buildVegaLiteSpec(
-  chartType: string,
-  xAxis: string,
-  yAxis: string,
-  color: string | null,
-  title: string | null,
-  xLabel: string | null,
-  yLabel: string | null,
-  data: Record<string, any>[],
-) {
-  const mark = MARK_MAP[chartType] || 'bar';
-  const xField = xAxis || 'x';
-  const yField = yAxis || 'y';
-
-  const encoding: any = {};
-
-  if (mark === 'arc') {
-    encoding.theta = { field: yField, type: 'quantitative', stack: true };
-    encoding.color = { field: xField, type: 'nominal', title: xLabel || xField };
-  } else {
-    encoding.x = {
-      field: xField,
-      type: 'nominal',
-      title: xLabel || xField,
-      axis: { labelAngle: -45 },
-    };
-    encoding.y = {
-      field: yField,
-      type: 'quantitative',
-      title: yLabel || yField,
-    };
-    if (color) {
-      encoding.color = { field: color, type: 'nominal' };
-    }
+  padding: 8px 8px 0 10px;
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: ${T.hover};
   }
+  .seg button {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font-size: 14px;
+    color: ${T.text3};
+    cursor: pointer;
+    transition:
+      background 0.12s ${T.ease},
+      color 0.12s ${T.ease};
+  }
+  .seg button:hover {
+    color: ${T.text};
+  }
+  .seg button[aria-pressed='true'] {
+    background: ${T.panel};
+    color: ${T.text};
+    box-shadow:
+      0 0 0 1px rgba(32, 33, 36, 0.06),
+      0 1px 2px rgba(32, 33, 36, 0.08);
+  }
+  .tune {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    font: inherit;
+    font-size: 12.5px;
+    color: ${T.text2};
+    cursor: pointer;
+  }
+  .tune:hover {
+    background: ${T.hover};
+    color: ${T.text};
+  }
+  .seg button:focus-visible,
+  .tune:focus-visible {
+    outline: 2px solid ${T.brand};
+    outline-offset: 1px;
+  }
+`;
 
-  return {
-    $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
-    title: title || undefined,
-    width: 'container',
-    height: 300,
-    autosize: { type: 'fit', contains: 'padding' },
-    data: { values: data },
-    mark: {
-      type: mark,
-      tooltip: true,
-      ...(mark === 'line' ? { point: true } : {}),
-      ...(mark === 'arc' ? { innerRadius: 50 } : {}),
-    },
-    encoding,
-    config: {
-      view: { stroke: 'transparent' },
-      font: 'Inter, sans-serif',
-    },
-  };
-}
+const Axes = styled.div`
+  display: grid;
+  gap: 10px;
+  width: 240px;
+  label {
+    display: grid;
+    gap: 4px;
+  }
+  label > span {
+    font-size: 12px;
+    font-weight: 500;
+    color: ${T.text2};
+  }
+`;
 
-// ─── Props ──────────────────────────────────────────────────────────
+const Area = styled.div`
+  padding: 12px 14px 8px;
+  min-height: 300px;
+  .ant-table {
+    font-variant-numeric: tabular-nums;
+  }
+  .ant-table-thead > tr > th {
+    background: #f8f9fa;
+    font-size: 12px;
+    font-weight: 600;
+    color: ${T.text2};
+  }
+  .ant-table-tbody > tr > td {
+    color: ${T.text};
+  }
+  &.table {
+    min-height: 0;
+    padding: 8px 0 0;
+  }
+  &.table .ant-pagination {
+    margin: 10px 12px !important;
+  }
+`;
+
 interface Props {
   chartConfig: {
     chart_type?: string;
@@ -157,170 +168,292 @@ interface Props {
     y_label?: string | null;
   };
   data: Record<string, any>[];
+  /** tên cột → tên hiển thị (vd. so_sinh_vien → "Số sinh viên đang học") */
+  labels?: Record<string, string>;
 }
 
-// ─── Component ──────────────────────────────────────────────────────
-export default function ChatChartAnswer({ chartConfig, data }: Props) {
-  const chartRef = useRef<HTMLDivElement>(null);
+const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 
-  // All column names available in data
-  const columns = useMemo(() => {
-    if (!data || data.length === 0) return [];
-    return Object.keys(data[0]);
-  }, [data]);
+const fmt = (v: unknown) =>
+  isNum(v)
+    ? Number.isInteger(v) && (v as number) >= 1900 && (v as number) <= 2100
+      ? String(v) // năm
+      : (v as number).toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+    : v === null || v === undefined
+      ? '—'
+      : String(v);
 
-  const columnOptions = useMemo(
-    () => columns.map((c) => ({ label: c, value: c })),
-    [columns],
+async function embedder(): Promise<any> {
+  for (let i = 0; i < 40 && !window.vegaEmbed; i++)
+    await new Promise((r) => setTimeout(r, 100));
+  return window.vegaEmbed;
+}
+
+export default function ChatChartAnswer({
+  chartConfig,
+  data,
+  labels = {},
+}: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const columns = useMemo(
+    () => (data && data.length ? Object.keys(data[0]) : []),
+    [data],
+  );
+  const numeric = useMemo(
+    () =>
+      columns.filter(
+        (c) =>
+          data.some((r) => isNum(r[c])) &&
+          data.every((r) => r[c] === null || isNum(r[c])),
+      ),
+    [columns, data],
+  );
+  const textual = columns.filter((c) => !numeric.includes(c));
+  const label = (c: string | null) => (c ? labels[c] || c : '');
+  // tiêu đề trục chỉ hiện khi có tên dễ đọc — tên cột thô (ten, ma) thì bỏ
+  const axisTitle = (c: string | null) => (c && labels[c]) || null;
+
+  const pickX = () => {
+    const x = chartConfig?.x_axis;
+    if (x && columns.includes(x) && !(numeric.includes(x) && textual.length))
+      return x;
+    return (
+      textual.find((c) => /ten|name/i.test(c)) ||
+      textual[0] ||
+      columns[0] ||
+      null
+    );
+  };
+  const pickY = (x: string | null) => {
+    const y = chartConfig?.y_axis;
+    if (y && numeric.includes(y) && y !== x) return y;
+    return numeric.find((c) => c !== x) || numeric[0] || null;
+  };
+  const pickType = (): ChartType => {
+    const t = (chartConfig?.chart_type || 'bar').toLowerCase();
+    if (!numeric.length || t === 'number' || t === 'table') return 'table';
+    return (TYPES.some((x) => x.key === t) ? t : 'bar') as ChartType;
+  };
+
+  const [type, setType] = useState<ChartType>(pickType);
+  const [x, setX] = useState<string | null>(pickX);
+  const [y, setY] = useState<string | null>(() => pickY(pickX()));
+  const [color, setColor] = useState<string | null>(
+    chartConfig?.group_by && columns.includes(chartConfig.group_by)
+      ? chartConfig.group_by
+      : null,
   );
 
-  // Controlled state for each selector (instant updates, no form batching)
-  const [chartType, setChartType] = useState(() => {
-    return (chartConfig?.chart_type || 'bar').toLowerCase();
-  });
-  const [xAxis, setXAxis] = useState(() => {
-    return chartConfig?.x_axis || columns[0] || null;
-  });
-  const [yAxis, setYAxis] = useState(() => {
-    return chartConfig?.y_axis || columns[1] || columns[0] || null;
-  });
-  const [color, setColor] = useState<string | null>(() => {
-    return chartConfig?.group_by || null;
-  });
-
-  // Sync state when chartConfig/columns change (new message)
   useEffect(() => {
-    const ct = (chartConfig?.chart_type || 'bar').toLowerCase();
-    setChartType(ct);
-    setXAxis(chartConfig?.x_axis || columns[0] || null);
-    setYAxis(chartConfig?.y_axis || columns[1] || columns[0] || null);
-    setColor(chartConfig?.group_by || null);
-  }, [chartConfig, columns]);
-
-  // Render the vega chart whenever state changes
-  const renderChart = useCallback(() => {
-    if (!chartRef.current) return;
-    if (chartType === 'table' || chartType === 'number') return;
-    if (!window.vegaEmbed) {
-      console.warn('vegaEmbed not loaded yet');
-      return;
-    }
-
-    const spec = buildVegaLiteSpec(
-      chartType, xAxis, yAxis, color,
-      chartConfig?.title || null,
-      chartConfig?.x_label || null,
-      chartConfig?.y_label || null,
-      data,
+    const nx = pickX();
+    setType(pickType());
+    setX(nx);
+    setY(pickY(nx));
+    setColor(
+      chartConfig?.group_by && columns.includes(chartConfig.group_by)
+        ? chartConfig.group_by
+        : null,
     );
-
-    window.vegaEmbed(chartRef.current, spec, {
-      actions: false,
-      renderer: 'svg',
-    }).catch((err: any) => console.error('vegaEmbed error:', err));
-  }, [chartType, xAxis, yAxis, color, data, chartConfig]);
+  }, [chartConfig, columns]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    renderChart();
-  }, [renderChart]);
+    if (type === 'table' || !ref.current || !x || !y) return;
+    let alive = true;
+    const mark = MARK[type] || 'bar';
+    const xType =
+      isNum(data[0]?.[x]) && !/^(nam|year)/i.test(x)
+        ? 'quantitative'
+        : 'nominal';
+    const enc: any =
+      mark === 'arc'
+        ? {
+            theta: {
+              field: y,
+              type: 'quantitative',
+              stack: true,
+              title: axisTitle(y),
+            },
+            color: {
+              field: x,
+              type: 'nominal',
+              title: axisTitle(x),
+              scale: { range: SERIES },
+            },
+          }
+        : {
+            x: {
+              field: x,
+              type: mark === 'point' ? xType : 'nominal',
+              title: axisTitle(x),
+              sort: mark === 'bar' && !color ? '-y' : undefined,
+              axis: { labelAngle: data.length > 6 ? -40 : 0, labelLimit: 140 },
+            },
+            y: { field: y, type: 'quantitative', title: axisTitle(y) },
+            color: color
+              ? {
+                  field: color,
+                  type: 'nominal',
+                  title: axisTitle(color),
+                  scale: { range: SERIES },
+                }
+              : { value: SERIES[0] },
+          };
+    enc.tooltip = columns.map((c) => ({
+      field: c,
+      title: label(c),
+      type: numeric.includes(c) ? 'quantitative' : 'nominal',
+      ...(numeric.includes(c) ? { format: ',.4~f' } : {}),
+    }));
+    const spec = {
+      $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
+      width: 'container',
+      height: 280,
+      autosize: { type: 'fit', contains: 'padding' },
+      data: { values: data },
+      mark: {
+        type: mark,
+        ...(mark === 'bar' ? { cornerRadiusEnd: 4, maxBandSize: 48 } : {}),
+        ...(mark === 'line' ? { point: { size: 50 }, strokeWidth: 2 } : {}),
+        ...(mark === 'area' ? { line: true, opacity: 0.25 } : {}),
+        ...(mark === 'arc'
+          ? { innerRadius: 60, stroke: '#fff', strokeWidth: 2 }
+          : {}),
+        ...(mark === 'point' ? { size: 64, filled: true } : {}),
+      },
+      encoding: enc,
+      config: {
+        view: { stroke: 'transparent' },
+        font: "'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
+        locale: { number: { decimal: ',', thousands: '.', grouping: [3] } },
+        axis: {
+          labelColor: '#5f6368',
+          titleColor: '#5f6368',
+          labelFontSize: 11.5,
+          titleFontSize: 12,
+          titleFontWeight: 500,
+          gridColor: '#eef0f2',
+          domainColor: '#dadce0',
+          tickColor: '#dadce0',
+        },
+        legend: {
+          labelColor: '#3c4043',
+          titleColor: '#5f6368',
+          labelFontSize: 12,
+        },
+      },
+    };
+    embedder().then((embed) => {
+      if (alive && embed && ref.current)
+        embed(ref.current, spec, { actions: false, renderer: 'svg' }).catch(
+          () => undefined,
+        );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [type, x, y, color, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!data || data.length === 0) return null;
+  if (!columns.length) return null;
+  const opts = (list: string[]) =>
+    list.map((c) => ({ value: c, label: label(c) }));
 
-  const isChart = chartType !== 'table' && chartType !== 'number';
+  const axes = (
+    <Axes>
+      <label>
+        <span>{type === 'pie' ? 'Nhóm' : 'Trục ngang'}</span>
+        <Select
+          size="small"
+          value={x || undefined}
+          onChange={setX}
+          options={opts(columns)}
+          dropdownMatchSelectWidth={false}
+        />
+      </label>
+      <label>
+        <span>Giá trị</span>
+        <Select
+          size="small"
+          value={y || undefined}
+          onChange={setY}
+          options={opts(numeric)}
+          dropdownMatchSelectWidth={false}
+        />
+      </label>
+      {type !== 'pie' && (
+        <label>
+          <span>Tô màu theo</span>
+          <Select
+            size="small"
+            allowClear
+            placeholder="không"
+            value={color || undefined}
+            onChange={(v) => setColor(v || null)}
+            options={opts(textual.filter((c) => c !== x))}
+            dropdownMatchSelectWidth={false}
+          />
+        </label>
+      )}
+    </Axes>
+  );
 
   return (
-    <ChartPanel>
-      <Toolbar>
-        <Row gutter={12}>
-          <Col span={6}>
-            <label>Chart Type</label>
-            <Select
-              size="small"
-              value={chartType}
-              onChange={(v) => setChartType(v)}
-              options={CHART_TYPE_OPTIONS}
-              style={{ width: '100%' }}
-            />
-          </Col>
-          {isChart && (
-            <>
-              <Col span={6}>
-                <label>X-Axis (Column)</label>
-                <Select
-                  size="small"
-                  value={xAxis}
-                  onChange={(v) => setXAxis(v)}
-                  options={columnOptions}
-                  allowClear
-                  placeholder="Select column"
-                  style={{ width: '100%' }}
-                />
-              </Col>
-              <Col span={6}>
-                <label>Y-Axis (Value)</label>
-                <Select
-                  size="small"
-                  value={yAxis}
-                  onChange={(v) => setYAxis(v)}
-                  options={columnOptions}
-                  allowClear
-                  placeholder="Select value"
-                  style={{ width: '100%' }}
-                />
-              </Col>
-              <Col span={6}>
-                <label>Color / Group</label>
-                <Select
-                  size="small"
-                  value={color}
-                  onChange={(v) => setColor(v || null)}
-                  options={columnOptions}
-                  allowClear
-                  placeholder="None"
-                  style={{ width: '100%' }}
-                />
-              </Col>
-            </>
-          )}
-        </Row>
-      </Toolbar>
-
-      <ChartArea>
-        {chartType === 'table' ? (
-          <div style={{ width: '100%' }}>
-            <Table
-              dataSource={data}
-              columns={columns.map((k) => ({
-                title: k,
-                dataIndex: k,
-                key: k,
-                ellipsis: true,
-              }))}
-              pagination={{ pageSize: 10, size: 'small', showTotal: (t: number) => `${t} rows` }}
-              size="small"
-              bordered
-              scroll={{ x: 'max-content' }}
-            />
-          </div>
-        ) : chartType === 'number' ? (
-          <NumberDisplay>
-            <NumberLabel>
-              {chartConfig?.title || yAxis || columns[0]}
-            </NumberLabel>
-            <NumberValue>
-              {(() => {
-                const field = yAxis || columns[0];
-                const val = data[0]?.[field];
-                return typeof val === 'number'
-                  ? val.toLocaleString()
-                  : String(val ?? '-');
-              })()}
-            </NumberValue>
-          </NumberDisplay>
-        ) : (
-          <div ref={chartRef} style={{ width: '100%', minHeight: 320 }} />
+    <Panel>
+      <Bar>
+        <div className="seg" role="group" aria-label="Kiểu hiển thị">
+          {TYPES.filter((t) => t.key === 'table' || numeric.length).map((t) => (
+            <Tooltip key={t.key} title={t.label} mouseEnterDelay={0.3}>
+              <button
+                type="button"
+                aria-pressed={type === t.key}
+                aria-label={t.label}
+                onClick={() => setType(t.key)}
+              >
+                {t.icon}
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+        {type !== 'table' && (
+          <Popover trigger="click" placement="bottomRight" content={axes}>
+            <button type="button" className="tune" aria-label="Chỉnh trục">
+              <SlidersOutlined /> Trục
+            </button>
+          </Popover>
         )}
-      </ChartArea>
-    </ChartPanel>
+      </Bar>
+      <Area className={type === 'table' ? 'table' : undefined}>
+        {type === 'table' ? (
+          <Table
+            dataSource={data.map((r, i) => ({ ...r, __k: i }))}
+            rowKey="__k"
+            columns={columns.map((c) => ({
+              title: label(c),
+              dataIndex: c,
+              key: c,
+              ellipsis: true,
+              align: numeric.includes(c) ? ('right' as const) : undefined,
+              render: (v: unknown) => fmt(v),
+              sorter: numeric.includes(c)
+                ? (a: any, b: any) => (a[c] ?? 0) - (b[c] ?? 0)
+                : undefined,
+            }))}
+            pagination={
+              data.length > 10
+                ? {
+                    pageSize: 10,
+                    size: 'small',
+                    showTotal: (t: number) =>
+                      `${t.toLocaleString('vi-VN')} dòng`,
+                  }
+                : false
+            }
+            size="small"
+            scroll={{ x: 'max-content' }}
+          />
+        ) : (
+          <div ref={ref} style={{ width: '100%', minHeight: 280 }} />
+        )}
+      </Area>
+    </Panel>
   );
 }

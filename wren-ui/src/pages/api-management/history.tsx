@@ -3,8 +3,7 @@ import { Table, TableColumnsType, Button, Tag, Typography } from 'antd';
 import { getAbsoluteTime } from '@/utils/time';
 import useDrawerAction from '@/hooks/useDrawerAction';
 import { getColumnSearchProps } from '@/utils/table';
-import SiderLayout from '@/components/layouts/SiderLayout';
-import PageLayout from '@/components/layouts/PageLayout';
+import ToolPage, { EmptyState, Sheet } from '@/components/layouts/ToolPage';
 import ApiOutlined from '@ant-design/icons/ApiOutlined';
 import EyeOutlined from '@ant-design/icons/EyeOutlined';
 import CheckCircleOutlined from '@ant-design/icons/CheckCircleOutlined';
@@ -82,9 +81,9 @@ export default function APIHistory() {
         );
       },
       filters: [
-        { text: 'Successful (code: 2xx)', value: 200 },
-        { text: 'Client error (code: 4xx)', value: 400 },
-        { text: 'Server error (code: 5xx)', value: 500 },
+        { text: 'Thành công (2xx)', value: 200 },
+        { text: 'Lỗi yêu cầu (4xx)', value: 400 },
+        { text: 'Lỗi máy chủ (5xx)', value: 500 },
       ],
       filteredValue: filters['statusCode'],
       filterMultiple: false,
@@ -127,7 +126,7 @@ export default function APIHistory() {
       },
       ...getColumnSearchProps({
         dataIndex: 'threadId',
-        placeholder: 'thread ID',
+        placeholder: 'ID hội thoại',
         filteredValue: filters['threadId'],
       }),
     },
@@ -153,40 +152,24 @@ export default function APIHistory() {
           size="small"
           onClick={() => detailsDrawer.openDrawer(record)}
         >
-          <EyeOutlined /> Details
+          <EyeOutlined /> Chi tiết
         </Button>
       ),
     },
   ];
 
+  const total = data?.apiHistory.total;
+
   return (
-    <SiderLayout loading={false} sidebar={null}>
-      <PageLayout
-        title={
-          <>
-            <ApiOutlined className="mr-2 gray-8" />
-            Lịch sử API
-          </>
-        }
-        description={
-          <>
-            <div>
-              Tại đây bạn có thể xem toàn bộ lịch sử các lệnh gọi API, bao gồm
-              dữ liệu đầu vào, phản hồi và chi tiết thực thi.{' '}
-              {/* <Link
-                className="gray-8 underline mr-2"
-                href="https://docs.getwren.ai/oss/guide/api-access/history"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Learn more.
-              </Link> */}
-            </div>
-          </>
-        }
-      >
+    <ToolPage
+      icon={<ApiOutlined />}
+      title="Lịch sử API"
+      count={total}
+      hint="Mọi lệnh gọi API: dữ liệu gửi lên, phản hồi, thời gian chạy"
+      note="Ghi các lệnh gọi API của Wren (hỏi đáp, chạy SQL, sinh biểu đồ qua REST). Câu hỏi gửi từ trang Trang chủ của chatbot không ghi ở đây."
+    >
+      <Sheet>
         <Table
-          className="ant-table-has-header"
           dataSource={data?.apiHistory.items || []}
           loading={loading}
           columns={columns}
@@ -195,19 +178,32 @@ export default function APIHistory() {
             hideOnSinglePage: true,
             pageSize: PAGE_SIZE,
             size: 'small',
-            total: data?.apiHistory.total,
+            total,
           }}
           scroll={{ x: 1200 }}
           onChange={(pagination, filters, _sorter) => {
             setCurrentPage(pagination.current);
             setFilters(filters);
           }}
+          locale={{
+            emptyText: (
+              <EmptyState
+                icon={<ApiOutlined />}
+                title={
+                  Object.values(filters).some((v) => v?.length)
+                    ? 'Không có lệnh gọi nào khớp bộ lọc'
+                    : 'Chưa có lệnh gọi API nào'
+                }
+                text="Khi có ứng dụng gọi API của hệ thống, từng lệnh gọi sẽ hiện ở đây kèm trạng thái và thời gian chạy."
+              />
+            ),
+          }}
         />
-        <DetailsDrawer
-          {...detailsDrawer.state}
-          onClose={detailsDrawer.closeDrawer}
-        />
-      </PageLayout>
-    </SiderLayout>
+      </Sheet>
+      <DetailsDrawer
+        {...detailsDrawer.state}
+        onClose={detailsDrawer.closeDrawer}
+      />
+    </ToolPage>
   );
 }

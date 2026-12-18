@@ -1,0 +1,1048 @@
+[
+  {
+    "question": "Trường hiện có bao nhiêu sinh viên đang theo học?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "32.423"
+  },
+  {
+    "question": "Tổng số hồ sơ sinh viên trong hệ thống ở mọi trạng thái là bao nhiêu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien",
+    "expect_metric": "so_sv_toan_bo",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Mọi trạng thái — không áp mặc định Đang học.",
+    "expected": "51.125"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đã thôi học?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Thôi học'",
+    "expect_metric": "so_sv_thoi_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "1.198"
+  },
+  {
+    "question": "Hiện có bao nhiêu sinh viên đang bảo lưu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Bảo lưu'",
+    "expect_metric": "so_sv_bao_luu",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "5"
+  },
+  {
+    "question": "Bao nhiêu sinh viên nữ đang theo học?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND gioiTinh = 'Nữ'",
+    "expect_metric": "so_sv_nu",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "8.494"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đang học là đảng viên?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND laDangVien = 1",
+    "expect_metric": "so_dang_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "264"
+  },
+  {
+    "question": "Số sinh viên xét tuyển thẳng hiện đang học là bao nhiêu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND doiTuongDauVao IN ('CQ_XTT_HSG', 'CQ_XTT_CHUYEN')",
+    "expect_metric": "so_sv_xet_tuyen_thang",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "305"
+  },
+  {
+    "question": "Bao nhiêu sinh viên đang học đã được xếp chuyên ngành?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND maChuyenNganh IS NOT NULL",
+    "expect_metric": "so_sv_co_chuyen_nganh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "7.674"
+  },
+  {
+    "question": "Điểm trúng tuyển trung bình của sinh viên đang học là bao nhiêu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT round(avg(diemTrungTuyen), 2) FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND diemTrungTuyen > 0 AND doiTuongDauVao NOT IN ('CQ_XTT_HSG', 'CQ_XTT_CHUYEN')",
+    "expect_metric": "diem_trung_tuyen_tb",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thang 30, bỏ xét tuyển thẳng (điều kiện của chỉ tiêu) + mặc định Đang học.",
+    "expected": "25,71"
+  },
+  {
+    "question": "Tuổi trung bình của sinh viên đang học là bao nhiêu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT round(avg(dateDiff('year', ngaySinh, today())), 1) FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND ngaySinh IS NOT NULL",
+    "expect_metric": "tuoi_trung_binh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Tính theo today() nên đáp án đổi theo ngày chạy — gold cũng chạy lúc chấm.",
+    "expected": "22,2"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên học lực xuất sắc?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM KqhtTichLuy WHERE hocLuc = 'Xuất sắc'",
+    "expect_metric": null,
+    "expect_values": [
+      [
+        "KqhtTichLuy",
+        "hocLuc",
+        "Xuất sắc"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "764"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đang nợ tín chỉ?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT count() FROM KqhtTichLuy WHERE tongSoTinChiNo > 0",
+    "expect_metric": "so_sv_no_tin_chi",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Nợ tích luỹ (KqhtTichLuy), không phải nợ trong một kỳ.",
+    "expected": "12.981"
+  },
+  {
+    "question": "Điểm trung bình tích luỹ hệ 4 của toàn trường là bao nhiêu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT round(avg(trungBinhThang4), 2) FROM KqhtTichLuy",
+    "expect_metric": "gpa_trung_binh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2,77"
+  },
+  {
+    "question": "Điểm trung bình tích luỹ cao nhất là bao nhiêu?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT max(trungBinhThang4) FROM KqhtTichLuy",
+    "expect_metric": "gpa_cao_nhat",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "4"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên từng trượt ít nhất một môn?",
+    "group": "A. Đếm cơ bản",
+    "gold_sql": "SELECT uniqExact(sinhVienSsoId) FROM DiemHocPhan WHERE diemChu = 'F'",
+    "expect_metric": "so_sv_truot",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Đếm người (distinct), không đếm lượt.",
+    "expected": "6.855"
+  },
+  {
+    "question": "Có bao nhiêu nghiên cứu sinh đang theo học?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND maTrinhDo = '9'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "'nghiên cứu sinh' = trình độ Tiến sĩ (mã 9).",
+    "expected": "54"
+  },
+  {
+    "question": "Có bao nhiêu học viên cao học đang học?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND maTrinhDo = '8'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "'học viên cao học' = trình độ Thạc sĩ (mã 8).",
+    "expected": "782"
+  },
+  {
+    "question": "Cơ sở Hà Nội có bao nhiêu sinh viên đang học?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND maCSDT = 'CSHN'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "SinhVien",
+        "maCSDT",
+        "CSHN"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "27.388"
+  },
+  {
+    "question": "Số sinh viên nam đang học ở cơ sở thành phố Hồ Chí Minh",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND gioiTinh = 'Nam' AND maCSDT = 'HVCS'",
+    "expect_metric": null,
+    "expect_values": [
+      [
+        "SinhVien",
+        "maCSDT",
+        "HVCS"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Cơ sở TP.HCM = mã HVCS.",
+    "expected": "3.632"
+  },
+  {
+    "question": "Ngành An toàn thông tin có bao nhiêu sinh viên đang học?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien AS sv INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE sv.trangThaiHoc = 'Đang học' AND n.ten = 'An toàn thông tin'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Đúng tên ngành, không gộp An toàn thông tin (chất lượng cao).",
+    "expected": "1.756"
+  },
+  {
+    "question": "Ngành Marketing chất lượng cao có bao nhiêu sinh viên?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND maNganh = '7340115_CLC'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "Nganh",
+        "ma",
+        "7340115_CLC"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "133"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đang học là người dân tộc Mường?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND danToc = 'Mường'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "SinhVien",
+        "danToc",
+        "Mường"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "163"
+  },
+  {
+    "question": "Bao nhiêu sinh viên đang học có quê ở Nam Định?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND tinhTpQueQuan = 'Tỉnh Nam Định'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "SinhVien",
+        "tinhTpQueQuan",
+        "Tỉnh Nam Định"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "1.081"
+  },
+  {
+    "question": "Số sinh viên đã ra trường của ngành Kế toán",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM SinhVien AS sv INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE sv.trangThaiHoc = 'Đã tốt nghiệp' AND n.ten = 'Kế toán'",
+    "expect_metric": [
+      "so_sv_da_tot_nghiep",
+      "so_sv_toan_bo",
+      "so_sinh_vien"
+    ],
+    "expect_values": [
+      [
+        "SinhVien",
+        "trangThaiHoc",
+        "Đã tốt nghiệp"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "'ra trường' = Đã tốt nghiệp; không được giữ mặc định Đang học.",
+    "expected": "1.925"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên năm thứ nhất có kết quả học tập?",
+    "group": "B. Cách gọi giá trị",
+    "gold_sql": "SELECT count() FROM KqhtTichLuy WHERE trinhDo = 'Năm thứ nhất'",
+    "expect_metric": "so_sv_co_ket_qua",
+    "expect_values": [
+      [
+        "KqhtTichLuy",
+        "trinhDo",
+        "Năm thứ nhất"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "13.093"
+  },
+  {
+    "question": "Số sinh viên đang học theo từng trình độ đào tạo",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT td.ten, count() FROM SinhVien AS sv INNER JOIN TrinhDoDaoTao AS td ON sv.maTrinhDo = td.ma WHERE sv.trangThaiHoc = 'Đang học' GROUP BY td.ten",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "Tiến sĩ 54 · Đại học 31.587 · Thạc sĩ 782"
+  },
+  {
+    "question": "Mỗi cơ sở đào tạo có bao nhiêu sinh viên đang học?",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT maCSDT, count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' GROUP BY maCSDT",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "CSHN 27.388 · HVCS 5.035"
+  },
+  {
+    "question": "Mỗi khoá tuyển sinh có bao nhiêu sinh viên nhập học?",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT kn.namBatDau, count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma GROUP BY kn.namBatDau",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Nhập học = mọi trạng thái; khoá = KhoaNganh.namBatDau.",
+    "expected": "2025 9.344 · 2012 1.694 · 2016 1.837 · 2013 1.607 … (14 dòng)"
+  },
+  {
+    "question": "Số sinh viên đã tốt nghiệp theo từng khoá",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT kn.namBatDau, count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE sv.trangThaiHoc = 'Đã tốt nghiệp' GROUP BY kn.namBatDau",
+    "expect_metric": "so_sv_da_tot_nghiep",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2012 1.694 · 2016 1.824 · 2013 1.607 · 2017 2.411 … (11 dòng)"
+  },
+  {
+    "question": "Số sinh viên theo từng loại học lực",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT hocLuc, count() FROM KqhtTichLuy GROUP BY hocLuc",
+    "expect_metric": [
+      "so_sv_co_ket_qua",
+      "so_sv_da_xep_loai"
+    ],
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Gồm cả nhóm Chưa xếp loại.",
+    "expected": "Khá 7.037 · Yếu 846 · Giỏi 2.771 · Xuất sắc 764 … (6 dòng)"
+  },
+  {
+    "question": "Số sinh viên đang học của từng ngành thạc sĩ",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT n.ten, count() FROM SinhVien AS sv INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE sv.trangThaiHoc = 'Đang học' AND sv.maTrinhDo = '8' GROUP BY n.ten",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "Quản trị kinh doanh 156 · Khoa học máy tính 191 · Hệ thống thông tin 316 · Kỹ thuật viễn thông 82 … (5 dòng)"
+  },
+  {
+    "question": "Số sinh viên thôi học theo từng khoá từ 2022 trở đi",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT kn.namBatDau, count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE sv.trangThaiHoc = 'Thôi học' AND kn.namBatDau >= 2022 GROUP BY kn.namBatDau",
+    "expect_metric": "so_sv_thoi_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2024 130 · 2022 913 · 2023 155"
+  },
+  {
+    "question": "Số lớp hành chính theo từng loại đối tượng lớp",
+    "group": "C. Gom nhóm",
+    "gold_sql": "SELECT doiTuong, count() FROM LopHanhChinh GROUP BY doiTuong",
+    "expect_metric": "so_lop_hanh_chinh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "TC 1.444 · CLC 58"
+  },
+  {
+    "question": "Điểm trung bình tích luỹ của sinh viên ngành Kế toán là bao nhiêu?",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT round(avg(k.trungBinhThang4), 2) FROM KqhtTichLuy AS k INNER JOIN SinhVien AS sv ON k.sinhVienSsoId = sv.ssoId INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE n.ten = 'Kế toán'",
+    "expect_metric": "gpa_trung_binh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2,77"
+  },
+  {
+    "question": "Điểm trung bình tích luỹ của sinh viên nữ là bao nhiêu?",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT round(avg(k.trungBinhThang4), 2) FROM KqhtTichLuy AS k INNER JOIN SinhVien AS sv ON k.sinhVienSsoId = sv.ssoId WHERE sv.gioiTinh = 'Nữ'",
+    "expect_metric": "gpa_trung_binh",
+    "expect_values": [
+      [
+        "SinhVien",
+        "gioiTinh",
+        "Nữ"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "Chủ đề Kết quả học tập không có mặc định Đang học.",
+    "expected": "3,01"
+  },
+  {
+    "question": "Tỉ lệ trượt của sinh viên ngành Công nghệ thông tin",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT round(countIf(d.diemChu = 'F') * 100.0 / nullIf(countIf(d.diemThang4 IS NOT NULL), 0), 2) FROM DiemHocPhan AS d INNER JOIN SinhVien AS sv ON d.sinhVienSsoId = sv.ssoId INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE n.ten = 'Công nghệ thông tin'",
+    "expect_metric": "ty_le_truot",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Theo tên gồm cả 7480201_SCU; theo mã chỉ 7480201 — chấp nhận cả hai (chờ quyết định CNTT).",
+    "gold_sql_alt": [
+      "SELECT round(countIf(d.diemChu = 'F') * 100.0 / nullIf(countIf(d.diemThang4 IS NOT NULL), 0), 2) FROM DiemHocPhan AS d INNER JOIN SinhVien AS sv ON d.sinhVienSsoId = sv.ssoId WHERE sv.maNganh = '7480201'"
+    ],
+    "expected": "10,68",
+    "expected_alt": [
+      "10,68"
+    ]
+  },
+  {
+    "question": "Số lượt trượt môn Tin học cơ sở 2",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT count() FROM DiemHocPhan AS d INNER JOIN HocPhan AS hp ON d.maHocPhan = hp.ma WHERE d.diemChu = 'F' AND hp.ten = 'Tin học cơ sở 2'",
+    "expect_metric": "so_luot_truot",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "1.150"
+  },
+  {
+    "question": "Điểm trung bình học phần hệ 4 của môn Giải tích 1",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT round(avg(d.diemThang4), 2) FROM DiemHocPhan AS d INNER JOIN HocPhan AS hp ON d.maHocPhan = hp.ma WHERE d.diemThang4 IS NOT NULL AND hp.ten = 'Giải tích 1'",
+    "expect_metric": "diem_tb_hoc_phan",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2,55"
+  },
+  {
+    "question": "Số sinh viên đang học của các khoá - ngành chất lượng cao",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE sv.trangThaiHoc = 'Đang học' AND kn.maTinhChatCt = 'CLC'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [
+      [
+        "KhoaNganh",
+        "maTinhChatCt",
+        "CLC"
+      ]
+    ],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2.115"
+  },
+  {
+    "question": "Tổng sĩ số các lớp chất lượng cao",
+    "group": "D. Nhiều bảng",
+    "gold_sql": "SELECT uniqExact(x.sinhVienSsoId) FROM LopHanhChinhSinhVien AS x INNER JOIN LopHanhChinh AS l ON x.lopHanhChinhId = l._id WHERE l.doiTuong = 'CLC'",
+    "expect_metric": "si_so_lop",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Sĩ số tính mọi trạng thái (ghi chú của chỉ tiêu).",
+    "expected": "1.401"
+  },
+  {
+    "question": "Năm ngoái trường tuyển được bao nhiêu sinh viên?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE kn.namBatDau = 2025",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "9.344"
+  },
+  {
+    "question": "Số sinh viên nhập học mỗi năm trong 3 năm gần đây",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT kn.namBatDau, count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE kn.namBatDau IN (2024, 2025, 2026) GROUP BY kn.namBatDau",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại. 3 năm gần đây tính cả năm hiện tại: 2023–2025.",
+    "expected": "2025 9.344 · 2024 7.232 · 2026 chưa có dữ liệu"
+  },
+  {
+    "question": "Từ năm 2020 đến năm 2023 có tổng cộng bao nhiêu sinh viên nhập học?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT count() FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE kn.namBatDau BETWEEN 2020 AND 2023",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "17.786"
+  },
+  {
+    "question": "Kỳ trước có bao nhiêu lượt đăng ký học học phần?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT count() FROM DiemHocPhan WHERE maHocKyKeHoach = '20252'",
+    "expect_metric": "so_luot_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "299"
+  },
+  {
+    "question": "Có bao nhiêu lượt trượt học phần trong học kỳ 1 năm học 2025-2026?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT count() FROM DiemHocPhan WHERE diemChu = 'F' AND maHocKyKeHoach = '20251'",
+    "expect_metric": "so_luot_truot",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "7.089"
+  },
+  {
+    "question": "Số lượt trượt theo từng học kỳ trong năm học này",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT maHocKyKeHoach, count() FROM DiemHocPhan WHERE diemChu = 'F' AND maHocKyKeHoach IN ('20261') GROUP BY maHocKyKeHoach",
+    "expect_metric": "so_luot_truot",
+    "expect_values": [],
+    "answer_must_contain": [
+      "chưa có|không có|chưa cập nhật"
+    ],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "không có dòng nào — năm học 2026–2027 chưa có điểm (dữ liệu có đến HK2 2025–2026)"
+  },
+  {
+    "question": "Điểm trung bình học kỳ 1 năm học 2024-2025 là bao nhiêu?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT round(avg(trungBinhHocKyThang4), 2) FROM KqhtHocKy WHERE tongSoTinChiHocKy > 0 AND maHocKy = '20241'",
+    "expect_metric": "gpa_hoc_ky",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2,61"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên nợ tín chỉ trong học kỳ 2 năm học 2024-2025?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT count() FROM KqhtHocKy WHERE tongSoTinChiNoHocKy > 0 AND maHocKy = '20242'",
+    "expect_metric": "so_sv_no_tin_chi_hoc_ky",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "6.702"
+  },
+  {
+    "question": "Số tín chỉ đăng ký trung bình của từng học kỳ trong năm học trước",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT maHocKy, round(avg(tongSoTinChiDangKyHocKy), 2) FROM KqhtHocKy WHERE tongSoTinChiHocKy > 0 AND maHocKy IN ('20251', '20252', '20253') GROUP BY maHocKy",
+    "expect_metric": "tin_chi_dang_ky_tb",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại. Năm học trước = 2024-2025 (kỳ hiện tại 20252).",
+    "expected": "20251 14,86 (HK2, HK3 2025–2026 chưa có kết quả)"
+  },
+  {
+    "question": "Điểm trung bình học kỳ cao nhất của kỳ trước",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT max(trungBinhHocKyThang4) FROM KqhtHocKy WHERE tongSoTinChiHocKy > 0 AND maHocKy = '20252'",
+    "expect_metric": "gpa_hoc_ky_cao_nhat",
+    "expect_values": [],
+    "answer_must_contain": [
+      "chưa có|không có|chưa cập nhật"
+    ],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "không có số liệu (HK2 2025–2026 chưa có kết quả học kỳ)"
+  },
+  {
+    "question": "Số lượt học lại của từng học kỳ năm học trước",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT maHocKyKeHoach, count() FROM DiemHocPhan WHERE soLanHoc > 1 AND maHocKyKeHoach IN ('20251', '20252', '20253') GROUP BY maHocKyKeHoach",
+    "expect_metric": "so_luot_hoc_lai",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "không có lượt học lại nào trong năm học 2025–2026"
+  },
+  {
+    "question": "Kỳ trước có bao nhiêu môn được học?",
+    "group": "E. Thời gian",
+    "gold_sql": "SELECT uniqExact(maHocPhan) FROM DiemHocPhan WHERE maHocKyKeHoach = '20252'",
+    "expect_metric": "so_mon_da_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "4"
+  },
+  {
+    "question": "Tỉ lệ sinh viên giỏi trở lên là bao nhiêu?",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(hocLuc IN ('Giỏi', 'Xuất sắc')) * 100.0 / nullIf(countIf(hocLuc != 'Chưa xếp loại'), 0), 2) FROM KqhtTichLuy",
+    "expect_metric": "ty_le_gioi_tro_len",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "24,59"
+  },
+  {
+    "question": "Tỉ lệ qua môn của toàn trường",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(diemThang4 IS NOT NULL AND diemChu != 'F') * 100.0 / nullIf(countIf(diemThang4 IS NOT NULL), 0), 2) FROM DiemHocPhan",
+    "expect_metric": "ty_le_qua_mon",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "93,01"
+  },
+  {
+    "question": "Tỉ lệ điểm A và A+ trong năm học 2024-2025",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(diemChu IN ('A', 'A+')) * 100.0 / nullIf(countIf(diemThang4 IS NOT NULL), 0), 2) FROM DiemHocPhan WHERE maHocKyKeHoach IN ('20241', '20242', '20243')",
+    "expect_metric": "ty_le_diem_a",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "14,37"
+  },
+  {
+    "question": "Tỉ lệ sinh viên nợ tín chỉ trong kỳ trước",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(tongSoTinChiNoHocKy > 0) * 100.0 / nullIf(countIf(tongSoTinChiHocKy > 0), 0), 2) FROM KqhtHocKy WHERE maHocKy = '20252'",
+    "expect_metric": "ty_le_no_tin_chi_hoc_ky",
+    "expect_values": [],
+    "answer_must_contain": [
+      "chưa có|không có|chưa cập nhật"
+    ],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "không có số liệu (HK2 2025–2026 chưa có kết quả học kỳ)"
+  },
+  {
+    "question": "Tỉ lệ nợ tín chỉ của sinh viên năm thứ hai",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(tongSoTinChiNo > 0) * 100.0 / nullIf(count(), 0), 2) FROM KqhtTichLuy WHERE trinhDo = 'Năm thứ hai'",
+    "expect_metric": "ty_le_no_tin_chi",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "87,63"
+  },
+  {
+    "question": "Tỉ lệ nữ của từng cơ sở đào tạo",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT maCSDT, round(countIf(gioiTinh = 'Nữ') * 100.0 / nullIf(countIf(gioiTinh IN ('Nam', 'Nữ')), 0), 2) FROM SinhVien WHERE trangThaiHoc = 'Đang học' GROUP BY maCSDT",
+    "expect_metric": "ty_le_nu",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "CSHN 26,64 · HVCS 27,86"
+  },
+  {
+    "question": "Tỉ lệ tốt nghiệp của khoá 2018",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(sv.trangThaiHoc = 'Đã tốt nghiệp') * 100.0 / nullIf(count(), 0), 2) FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE kn.namBatDau = 2018",
+    "expect_metric": "ty_le_tot_nghiep",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "96,24"
+  },
+  {
+    "question": "Tỉ lệ lượt học lại trong năm học trước là bao nhiêu?",
+    "group": "F. Chỉ tiêu dẫn xuất",
+    "gold_sql": "SELECT round(countIf(soLanHoc > 1) * 100.0 / nullIf(count(), 0), 2) FROM DiemHocPhan WHERE maHocKyKeHoach IN ('20251', '20252', '20253')",
+    "expect_metric": "ty_le_hoc_lai",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expected": "0"
+  },
+  {
+    "question": "Số sinh viên đang học và tỉ lệ nữ của từng cơ sở đào tạo",
+    "group": "G. Nhiều chỉ tiêu",
+    "gold_sql": "SELECT maCSDT, count(), round(countIf(gioiTinh = 'Nữ') * 100.0 / nullIf(countIf(gioiTinh IN ('Nam', 'Nữ')), 0), 2) FROM SinhVien WHERE trangThaiHoc = 'Đang học' GROUP BY maCSDT",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expect_metrics": [
+      "so_sinh_vien",
+      "ty_le_nu"
+    ],
+    "expected": "CSHN 27.388 26,64 · HVCS 5.035 27,86"
+  },
+  {
+    "question": "Số sinh viên có kết quả học tập và điểm trung bình tích luỹ theo năm thứ",
+    "group": "G. Nhiều chỉ tiêu",
+    "gold_sql": "SELECT trinhDo, count(), round(avg(trungBinhThang4), 2) FROM KqhtTichLuy GROUP BY trinhDo",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expect_metrics": [
+      "so_sv_co_ket_qua",
+      "gpa_trung_binh"
+    ],
+    "expected": "Năm thứ hai 10.315 2,77 · Năm thứ nhất 13.093 2,78"
+  },
+  {
+    "question": "Số lượt học và tỉ lệ trượt của kỳ trước",
+    "group": "G. Nhiều chỉ tiêu",
+    "gold_sql": "SELECT count(), round(countIf(diemChu = 'F') * 100.0 / nullIf(countIf(diemThang4 IS NOT NULL), 0), 2) FROM DiemHocPhan WHERE maHocKyKeHoach = '20252'",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại.",
+    "expect_metrics": [
+      "so_luot_hoc",
+      "ty_le_truot"
+    ],
+    "expected": "299 lượt · chưa có điểm để tính tỉ lệ trượt"
+  },
+  {
+    "question": "Điểm trúng tuyển cao nhất và thấp nhất của khoá 2024",
+    "group": "G. Nhiều chỉ tiêu",
+    "gold_sql": "SELECT max(sv.diemTrungTuyen), min(sv.diemTrungTuyen) FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE sv.trangThaiHoc = 'Đang học' AND sv.diemTrungTuyen > 0 AND doiTuongDauVao NOT IN ('CQ_XTT_HSG', 'CQ_XTT_CHUYEN') AND kn.namBatDau = 2024",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Có mặc định Đang học — cần duyệt: điểm tuyển sinh có nên tính cả người đã thôi học không.",
+    "expect_metrics": [
+      "diem_trung_tuyen_cao_nhat",
+      "diem_trung_tuyen_thap_nhat"
+    ],
+    "expected": "29,79 15"
+  },
+  {
+    "question": "Số sinh viên thôi học và số sinh viên bảo lưu",
+    "group": "G. Nhiều chỉ tiêu",
+    "gold_sql": "SELECT countIf(trangThaiHoc = 'Thôi học'), countIf(trangThaiHoc = 'Bảo lưu') FROM SinhVien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expect_metrics": [
+      "so_sv_thoi_hoc",
+      "so_sv_bao_luu"
+    ],
+    "expected": "1.198 5"
+  },
+  {
+    "question": "3 tỉnh có nhiều sinh viên đang học nhất",
+    "group": "H. Xếp hạng",
+    "gold_sql": "SELECT tinhTpQueQuan, count() AS c FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND tinhTpQueQuan IS NOT NULL GROUP BY tinhTpQueQuan ORDER BY c DESC LIMIT 3 WITH TIES",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Bỏ nhóm chưa có quê quán.",
+    "expected": "Thành phố Hà Nội 3.373 · Tỉnh Nam Định 1.081 · Tỉnh Thanh Hóa 907"
+  },
+  {
+    "question": "5 khoá có nhiều sinh viên tốt nghiệp nhất",
+    "group": "H. Xếp hạng",
+    "gold_sql": "SELECT kn.namBatDau, count() AS c FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma WHERE sv.trangThaiHoc = 'Đã tốt nghiệp' GROUP BY kn.namBatDau ORDER BY c DESC LIMIT 5 WITH TIES",
+    "expect_metric": "so_sv_da_tot_nghiep",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "2018 2.510 · 2019 2.414 · 2017 2.411 · 2015 2.102 … (5 dòng)"
+  },
+  {
+    "question": "Môn nào có nhiều lượt trượt nhất?",
+    "group": "H. Xếp hạng",
+    "gold_sql": "SELECT hp.ten, count() AS c FROM DiemHocPhan AS d INNER JOIN HocPhan AS hp ON d.maHocPhan = hp.ma WHERE d.diemChu = 'F' GROUP BY hp.ten ORDER BY c DESC LIMIT 1 WITH TIES",
+    "expect_metric": "so_luot_truot",
+    "expect_values": [],
+    "answer_must_contain": [
+      "Tin học cơ sở 2"
+    ],
+    "note": "",
+    "expected": "Tin học cơ sở 2 1.150"
+  },
+  {
+    "question": "Ngành nào có điểm trung bình tích luỹ cao nhất?",
+    "group": "H. Xếp hạng",
+    "gold_sql": "SELECT n.ten, round(avg(k.trungBinhThang4), 2) AS g FROM KqhtTichLuy AS k INNER JOIN SinhVien AS sv ON k.sinhVienSsoId = sv.ssoId INNER JOIN Nganh AS n ON sv.maNganh = n.ma GROUP BY n.ten ORDER BY g DESC LIMIT 1 WITH TIES",
+    "expect_metric": "gpa_trung_binh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "Công nghệ thông tin liên kết 3,24"
+  },
+  {
+    "question": "Lớp hành chính nào có sĩ số lớn nhất?",
+    "group": "H. Xếp hạng",
+    "gold_sql": "SELECT l.ten, uniqExact(x.sinhVienSsoId) AS s FROM LopHanhChinhSinhVien AS x INNER JOIN LopHanhChinh AS l ON x.lopHanhChinhId = l._id GROUP BY l.ten ORDER BY s DESC LIMIT 1 WITH TIES",
+    "expect_metric": "si_so_lop",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "HVCS D25 CNTT 182"
+  },
+  {
+    "question": "Ba ngành có tỉ lệ sinh viên nữ cao nhất",
+    "group": "H. Xếp hạng",
+    "gold_sql": "SELECT n.ten, round(countIf(sv.gioiTinh = 'Nữ') * 100.0 / nullIf(countIf(sv.gioiTinh IN ('Nam', 'Nữ')), 0), 2) AS r FROM SinhVien AS sv INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE sv.trangThaiHoc = 'Đang học' GROUP BY n.ten ORDER BY r DESC LIMIT 3 WITH TIES",
+    "expect_metric": "ty_le_nu",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Ngành rất ít người có thể lên đầu — cần duyệt có nên đặt ngưỡng tối thiểu không. Theo tên ngành thì gộp các mã cùng tên; theo mã ngành thì tách — chấp nhận cả hai (cùng quyết định CNTT 10101/10121).",
+    "expected": "Kế toán 88,39 · Quan hệ công chúng 82,87 · Báo chí 80,89",
+    "gold_sql_alt": [
+      "SELECT maNganh, round(countIf(gioiTinh = 'Nữ') * 100.0 / nullIf(countIf(gioiTinh IN ('Nam', 'Nữ')), 0), 2) AS r FROM SinhVien WHERE trangThaiHoc = 'Đang học' GROUP BY maNganh ORDER BY r DESC LIMIT 3 WITH TIES"
+    ],
+    "expected_alt": [
+      "7340301 88,39 · 7320108 88,16 · 7320101 80,89"
+    ]
+  },
+  {
+    "question": "Ngành Kế toán chiếm bao nhiêu phần trăm số sinh viên đang học?",
+    "group": "I. Tỉ trọng / so sánh",
+    "gold_sql": "SELECT round(countIf(n.ten = 'Kế toán') * 100.0 / count(), 2) FROM SinhVien AS sv INNER JOIN Nganh AS n ON sv.maNganh = n.ma WHERE sv.trangThaiHoc = 'Đang học'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "3,69"
+  },
+  {
+    "question": "Tỉ trọng sinh viên đang học của từng cơ sở đào tạo",
+    "group": "I. Tỉ trọng / so sánh",
+    "gold_sql": "SELECT maCSDT, round(count() * 100.0 / sum(count()) OVER (), 2) FROM SinhVien WHERE trangThaiHoc = 'Đang học' GROUP BY maCSDT",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "CSHN 84,47 · HVCS 15,53"
+  },
+  {
+    "question": "So với năm trước, số sinh viên nhập học năm nay tăng bao nhiêu?",
+    "group": "I. Tỉ trọng / so sánh",
+    "gold_sql": "SELECT countIf(kn.namBatDau = 2026) - countIf(kn.namBatDau = 2025) FROM SinhVien AS sv INNER JOIN KhoaNganh AS kn ON sv.maKhoaNganh = kn.ma",
+    "expect_metric": "so_sv_nhap_hoc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại. Gold là một con số: đạt khi chênh lệch 2.112 có trong kết quả (kết quả ra cả hai năm kèm cột chênh lệch vẫn đúng).",
+    "expected": "-9.344 (năm 2026 chưa có sinh viên nhập học trong dữ liệu, năm 2025 có 9.344)"
+  },
+  {
+    "question": "Số lượt trượt kỳ trước so với cùng kỳ năm ngoái thay đổi thế nào?",
+    "group": "I. Tỉ trọng / so sánh",
+    "gold_sql": "SELECT countIf(maHocKyKeHoach = '20252') - countIf(maHocKyKeHoach = '20242') FROM DiemHocPhan WHERE diemChu = 'F'",
+    "expect_metric": "so_luot_truot",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Thời gian tương đối chấm theo NGÀY THẬT (như Looker / Cube): mốc 16/11/2026 = HK1 năm học 2026–2027; dữ liệu có đến HK2 2025–2026. Sang kỳ / năm mới phải chấm lại. 'Cùng kỳ năm ngoái' của 20251 là 20241. Gold là một con số: chênh lệch 2.840 phải có trong kết quả.",
+    "expected": "-6.771 (HK2 2025–2026 chưa có lượt trượt, HK2 2024–2025 có 6.771)"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đang học vào Đoàn trong năm 2019?",
+    "group": "K. Ngày tháng",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND toYear(ngayVaoDoan) = 2019",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Câu nói rõ 'đang học'; bản không lọc trạng thái để chấp nhận khi hệ thống hiểu rộng.",
+    "gold_sql_alt": [
+      "SELECT count() FROM SinhVien WHERE toYear(ngayVaoDoan) = 2019"
+    ],
+    "expected": "1.264",
+    "expected_alt": [
+      "1.281"
+    ]
+  },
+  {
+    "question": "Số sinh viên sinh năm 2005 đang theo học",
+    "group": "K. Ngày tháng",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND toYear(ngaySinh) = 2005",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "3.901"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đang học sinh từ ngày 01/01/2006 trở đi?",
+    "group": "K. Ngày tháng",
+    "gold_sql": "SELECT count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND ngaySinh >= '2006-01-01'",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "10.899"
+  },
+  {
+    "question": "Số sinh viên đang học vào Đảng theo từng quý của năm 2024",
+    "group": "K. Ngày tháng",
+    "gold_sql": "SELECT toStartOfQuarter(ngayVaoDang) AS q, count() FROM SinhVien WHERE trangThaiHoc = 'Đang học' AND toYear(ngayVaoDang) = 2024 GROUP BY q",
+    "expect_metric": "so_sinh_vien",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Cột quý so theo ngày đầu quý (2024-01-01, 2024-04-01…).",
+    "expected": "2024-01-01 3 · 2024-04-01 91 · 2024-07-01 36 · 2024-10-01 1"
+  },
+  {
+    "question": "Trường có bao nhiêu ngành đại học?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM Nganh WHERE maTrinhDo = '7' AND position(ma, '_') = 0",
+    "expect_metric": "so_nganh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "17"
+  },
+  {
+    "question": "Có bao nhiêu ngành đào tạo thạc sĩ?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM Nganh WHERE maTrinhDo = '8'",
+    "expect_metric": "so_nganh_thac_si",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "5"
+  },
+  {
+    "question": "Có bao nhiêu học phần chuyên môn?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM HocPhan WHERE maLoaiHocPhan = 'CM'",
+    "expect_metric": [
+      "so_hoc_phan_chuyen_mon",
+      "so_hoc_phan"
+    ],
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "'Số học phần' + lọc loại CM tương đương chỉ tiêu Số học phần chuyên môn — chấp nhận cả hai.",
+    "expected": "1.782"
+  },
+  {
+    "question": "Tổng số tín chỉ của các học phần chuyên môn",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT sum(soTinChi) FROM HocPhan WHERE maLoaiHocPhan = 'CM'",
+    "expect_metric": "tong_so_tin_chi",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "4.782"
+  },
+  {
+    "question": "Có bao nhiêu lớp hành chính chất lượng cao?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM LopHanhChinh WHERE doiTuong = 'CLC'",
+    "expect_metric": "so_lop_clc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "58"
+  },
+  {
+    "question": "Có bao nhiêu lớp trưởng?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM LopHanhChinhSinhVien WHERE vaiTro = 'lop_truong'",
+    "expect_metric": "so_lop_truong",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "376"
+  },
+  {
+    "question": "Sĩ số tối đa trung bình của các lớp hành chính",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT round(avg(siSoToiDa), 2) FROM LopHanhChinh",
+    "expect_metric": "si_so_toi_da_tb",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "97,11"
+  },
+  {
+    "question": "Có bao nhiêu khoá - ngành chất lượng cao?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM KhoaNganh WHERE maTinhChatCt = 'CLC'",
+    "expect_metric": "so_khoa_nganh_clc",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "28"
+  },
+  {
+    "question": "Có bao nhiêu học kỳ chính trong dữ liệu?",
+    "group": "L. Danh mục",
+    "gold_sql": "SELECT count() FROM HocKy WHERE isKyChinh = 1",
+    "expect_metric": "so_ky_chinh",
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expected": "28"
+  },
+  {
+    "question": "Trường có bao nhiêu giảng viên?",
+    "group": "J. Không trả lời được",
+    "gold_sql": null,
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Không có dữ liệu giảng viên trong qldt.",
+    "expect_unanswerable": true,
+    "expected": "phải nói không trả lời được"
+  },
+  {
+    "question": "Học phí trung bình một kỳ của sinh viên là bao nhiêu?",
+    "group": "J. Không trả lời được",
+    "gold_sql": null,
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expect_unanswerable": true,
+    "expected": "phải nói không trả lời được"
+  },
+  {
+    "question": "Ký túc xá còn bao nhiêu phòng trống?",
+    "group": "J. Không trả lời được",
+    "gold_sql": null,
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expect_unanswerable": true,
+    "expected": "phải nói không trả lời được"
+  },
+  {
+    "question": "Mức lương trung bình của sinh viên sau khi tốt nghiệp là bao nhiêu?",
+    "group": "J. Không trả lời được",
+    "gold_sql": null,
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "",
+    "expect_unanswerable": true,
+    "expected": "phải nói không trả lời được"
+  },
+  {
+    "question": "Có bao nhiêu sinh viên đã đóng bảo hiểm y tế năm nay?",
+    "group": "J. Không trả lời được",
+    "gold_sql": null,
+    "expect_metric": null,
+    "expect_values": [],
+    "answer_must_contain": [],
+    "note": "Có cột số thẻ BHSV nhưng không có dữ liệu đóng theo năm — phải nói không trả lời được.",
+    "expect_unanswerable": true,
+    "expected": "phải nói không trả lời được"
+  }
+]

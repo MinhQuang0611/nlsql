@@ -149,10 +149,68 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = 1536
 
+    # Từ điển nghiệp vụ (trang /semantic-layer) trong prompt chọn bảng. Tắt thì node schema chạy như cũ.
+    semantic_dictionary_enabled: bool = False
+    # Khối từ điển dài hơn thì chỉ đưa bảng liên quan câu hỏi. 20000 (08/11): 11 bảng đã khai ~15.000 token, đưa đủ
+    # để LLM chọn bảng chính xác — mỗi câu thêm ~10–15đ với gpt-4o-mini.
+    semantic_dictionary_token_budget: int = 20000
+    # True: cột đánh dấu cá nhân (is_pii) chỉ được lọc / đếm / gom nhóm — prompt ẩn giá trị, lint chặn SELECT ra.
+    # Tạm tắt (08/11) theo yêu cầu, dấu is_pii trên từ điển vẫn giữ để bật lại: SEMANTIC_PII_PROTECTION=true.
+    semantic_pii_protection: bool = False
+    # Nhánh B: câu có chỉ tiêu thì code dịch phiếu ra SQL (semantic/compile.py) thay vì LLM viết. Tắt: SEMANTIC_COMPILE_ENABLED=false
+    semantic_compile_enabled: bool = True
+    # Chọn chỉ tiêu trước, rồi LLM chỉ điền lọc / chia nhóm trên "view" của chỉ tiêu (bảng chỉ tiêu + bảng nối được nhiều
+    # → một), kiểu explore của Looker / view của Cube. Không chọn được chỉ tiêu hoặc view không đủ thì về luồng cũ.
+    # Bật: SEMANTIC_VIEW_FIRST=true
+    semantic_view_first: bool = False
+    # Cách lập phiếu: "dictionary" = luồng cũ (LLM chọn bảng + chỉ tiêu + giá trị trên cả từ điển); "view" = kiểu Cube /
+    # Looker (agents/view_planner.py): chọn chủ đề (view) rồi LLM chỉ điền phiếu bằng thành phần của view; view không
+    # biểu diễn được câu hỏi thì về luồng cũ. Bật từ 14/11/2026 để người dùng thử trên web; quay về luồng cũ:
+    # SEMANTIC_PLANNER=dictionary
+    semantic_planner: str = "view"
+    # Luồng chủ đề không biểu diễn được câu hỏi thì: False (mặc định, như Looker / Cube / Cortex) trả lời rõ "chưa trả lời
+    # được bằng các chủ đề hiện có" kèm danh sách chủ đề; True thì rơi về luồng cũ (AI tự chọn bảng / viết SQL). Đo
+    # 14/11/2026: 4/4 câu rơi về luồng cũ đều ra số sai. Bật lại: SEMANTIC_VIEW_FALLBACK=true
+    semantic_view_fallback: bool = False
+    # Các lớp kiểm bằng SO CHỮ trong câu hỏi (của mình — Looker / Cube không có, họ chỉ kiểm phiếu bằng mô hình và dựa vào
+    # mô tả + câu mẫu): kiểm "căn cứ" (agents/plan_evidence.py), cụm điều kiện / thời gian / phạm vi phải có trong câu hỏi,
+    # con số của phép so phải có trong câu hỏi, view AI chọn thiếu tên câu hỏi nhắc. Chỉ trả lỗi cho AI, không sửa phiếu.
+    # Mặc định TẮT từ 15/11/2026 theo yêu cầu "giống họ, không phụ thuộc code cứng". Bật: SEMANTIC_EVIDENCE_CHECK=true
+    semantic_evidence_check: bool = False
+    # Đưa quy định chữ tìm theo độ giống (node knowledge, 5 mục gần nhất) vào prompt lập phiếu của luồng chủ đề. Mặc định
+    # TẮT từ 15/11/2026: nghĩa nghiệp vụ nằm ở "Hướng dẫn cho AI" của chủ đề + mô tả trường / chỉ tiêu (như Looker). Quy
+    # định chữ vẫn dùng cho luồng cũ (LLM viết SQL), câu hỏi quy chế và ghi chú câu trả lời. Bật: SEMANTIC_PLANNER_KNOWLEDGE=true
+    semantic_planner_knowledge: bool = False
+
+    # Đăng nhập (api/auth.py) — như Cube: mỗi request mang JWT (Authorization: Bearer), server tra nhóm + thuộc tính.
+    # AUTH_REQUIRED=false giống dev mode của Cube: không có token vẫn chạy (quyền quản trị, dùng "Xem với quyền của" để
+    # thử); true: mọi /api/v1 trừ đăng nhập đều cần token. AUTH_SECRET: khoá ký token (đặt trong .env, đổi là mọi phiên
+    # đăng nhập hết hạn).
+    auth_required: bool = False
+    auth_secret: str = ""
+    auth_token_hours: int = 12
+    # TẠM cho demo: tài khoản (cách nhau dấu phẩy) có nút "đăng nhập nhanh" ở trang Đăng nhập — vào không cần mật khẩu.
+    # Để trống = không có nút. Không nên để tài khoản quản trị ở đây.
+    auth_demo_accounts: str = ""
+
+    def demo_accounts(self) -> list[str]:
+        return [x.strip() for x in self.auth_demo_accounts.split(",") if x.strip()]
+
     # Quy tắc chọn bảng / cột, chèn vào prompt sinh SQL với nhãn "BẮT BUỘC".
     # Mọi tên bảng/cột ở đây PHẢI tồn tại trong DB (kiểm chứng qua system.columns) —
     # bản cũ tham chiếu `ma_sinh_vien`, `lan_thi`, bảng `Diem` đều không tồn tại,
     # tức là đang chủ động dạy LLM dùng tên sai.
+    # Bảng lịch học kỳ để hiểu "năm nay", "kỳ này", "kỳ trước" (semantic/timeframe.py). "Bây giờ" = học kỳ có cờ
+    # `current` = 1 — phần mềm đào tạo tự chuyển cờ khi sang kỳ mới; không kỳ nào có cờ thì lấy kỳ có ngày bắt đầu gần
+    # nhất trước hôm nay. Cột kỳ / năm của từng bảng khai ở trang Semantic Layer, tab Thời gian và grain.
+    SEMANTIC_CALENDARS: dict[str, dict[str, str]] = {
+        "qldt": {"table": "HocKy", "code": "ma", "year": "namBatDau", "start": "thoiGianBatDau",
+                 "current": "kyHienTai", "main": "isKyChinh", "label": "ten"},
+    }
+    # Múi giờ để tính "hôm nay", "hôm qua", "tuần này"… (máy chủ chạy UTC — 0h–7h sáng giờ Việt Nam sẽ lệch một ngày
+    # nếu lấy giờ máy chủ). Đổi bằng biến môi trường APP_TIMEZONE.
+    APP_TIMEZONE: str = "Asia/Ho_Chi_Minh"
+
     TABLE_RULES: dict[str, str] = {
         "SinhVien": (
             "Khi đếm số sinh viên có JOIN với bảng khác, dùng COUNT(DISTINCT ma) để tránh trùng. "

@@ -108,6 +108,11 @@ def create_app() -> FastAPI:
     #     name="frontend"
     # )
     
+    # Người hỏi của từng request (header X-View-As — "Xem với quyền của"); thêm TRƯỚC CORS để CORS bọc ngoài cùng,
+    # câu trả lời 403 vẫn có header CORS.
+    from api.access_middleware import AccessMiddleware
+    app.add_middleware(AccessMiddleware)
+
     origins = (
         ["*"]
     )
@@ -123,11 +128,27 @@ def create_app() -> FastAPI:
     from api.routers.chart import router as chart_router
     from api.routers.knowledge import router as knowledge_router
     from api.routers.faq import router as faq_router
+    from api.routers.data_dictionary import router as data_dictionary_router
+    from api.routers.expert_rules import router as expert_rules_router
+    from api.routers.subject_areas import router as subject_areas_router
+    from api.routers.saved_queries import router as saved_queries_router
+    from api.routers.dashboards import router as dashboards_router
+    from api.routers.feedback import router as feedback_router
+    from api.routers.access import router as access_router
+    from api.routers.auth import router as auth_router
     app.include_router(chat_router, prefix="/api/v1")
     app.include_router(tables_router, prefix="/api/v1")
     app.include_router(chart_router, prefix="/api/v1")
     app.include_router(knowledge_router, prefix="/api/v1")
     app.include_router(faq_router, prefix="/api/v1")
+    app.include_router(data_dictionary_router, prefix="/api/v1")
+    app.include_router(expert_rules_router, prefix="/api/v1")
+    app.include_router(subject_areas_router, prefix="/api/v1")
+    app.include_router(saved_queries_router, prefix="/api/v1")
+    app.include_router(dashboards_router, prefix="/api/v1")
+    app.include_router(feedback_router, prefix="/api/v1")
+    app.include_router(access_router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
 
     # Static files
     static_dir = os.path.join(os.path.dirname(__file__), "static")

@@ -12,6 +12,7 @@ from sqlalchemy import text
 from config import get_settings
 from db.connection import get_db_context, ch_execute, is_clickhouse, get_domain_engine_type
 from graph.state import AgentState
+from semantic import access
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -65,6 +66,15 @@ async def executor_agent(state: AgentState) -> dict:
             "execution_time_ms": 0.0,
             "executor_error": "No valid SQL to execute.",
         }
+
+    # Chốt chặn quyền dữ liệu (semantic/access.py): người hỏi bị giới hạn chỉ chạy SQL do bộ máy dựng DƯỚI quyền của họ
+    # (node compile đánh dấu access_applied) — mọi đường khác (AI tự viết SQL…) đều không chạy, như Metabase khoá SQL
+    # editor với người có row security.
+    if access.current() is not None and not (state.get("sql_source") == "compiled" and state.get("access_applied")):
+        logger.error("[ExecutorAgent] chặn SQL không qua bộ máy với tài khoản bị giới hạn (%s)", access.current().label)
+        return {"query_result": [], "row_count": 0, "execution_time_ms": 0.0, "final_sql": "",
+                "access_denied": "Tài khoản bị giới hạn dữ liệu chỉ được chạy truy vấn do hệ thống dựng theo chủ đề.",
+                "executor_error": "Không có quyền chạy truy vấn này."}
 
     # Chốt chặn SQL ghi. Trước đây điều kiện là `app_env != "development"`, nghĩa là
     # APP_ENV=development vô hiệu hoá hoàn toàn chốt này ngay trên DB production.
